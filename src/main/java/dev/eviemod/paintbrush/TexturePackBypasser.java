@@ -4,7 +4,6 @@ import dev.eviemod.compat.ClientUi;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.concurrent.*;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
@@ -62,7 +61,7 @@ public final class TexturePackBypasser {
                 LoggerFactory.getLogger("eviemod").warn("Hypixel pack check failed", e);
                 // An API outage must not disable an already verified, still intact local pack.
                 try { if (store != null && store.validInstalled(format)) snapshot = snapshot(); }
-                catch (Exception ignored) { /* Fail open to vanilla. */ }
+                catch (Exception ignored) { /* No verified local pack available for reload. */ }
             }
             Snapshot result = snapshot; String error = failure; boolean updated = changed, requested = queried; long deadline = next;
             client.execute(() -> {
@@ -128,15 +127,13 @@ public final class TexturePackBypasser {
                 && attributes.lastModifiedTime().equals(snapshot.modified()) && java.util.Objects.equals(attributes.fileKey(), snapshot.key());
         } catch (java.io.IOException e) { return false; }
     }
-    /** Narrow fail-open packet boundary: known Hypixel server, exact API URL/hash, verified local file. */
-    public static boolean shouldBypass(String serverAddress, String url, String hash) {
-        if (!enabled() || installed == null || !matches(serverAddress, url, hash, installed.state().pack())) return false;
-        return intact(installed);
+    /** Bypass official SkyBlock requests independently of local installation and deployment hashes. */
+    public static boolean shouldBypass(String serverAddress, String url) {
+        return shouldBypass(enabled(), serverAddress, url);
     }
-    static boolean matches(String serverAddress, String url, String hash, HypixelPackStore.Pack pack) {
-        if (serverAddress == null || pack == null) return false;
-        return dev.eviemod.features.skyblock.SkyblockContext.isHypixelAddress(serverAddress)
-            && pack.url().equals(url) && pack.hash().equalsIgnoreCase(hash);
+    static boolean shouldBypass(boolean enabled, String serverAddress, String url) {
+        return enabled && dev.eviemod.features.skyblock.SkyblockContext.isHypixelAddress(serverAddress)
+            && HypixelPackStore.isOfficialPackUrl(url);
     }
     private static void notifyUser(String message) {
         SystemToast.addOrUpdate(ClientUi.toasts(Minecraft.getInstance()), TOAST,

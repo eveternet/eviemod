@@ -20,7 +20,7 @@ abstract class HypixelServerPackMixin {
         target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V",
         shift = At.Shift.AFTER), cancellable = true)
     private void eviemod$localHypixelPack(ClientboundResourcePackPushPacket packet, CallbackInfo ci) {
-        if (!TexturePackBypasser.shouldBypass(serverData == null ? null : serverData.ip, packet.url(), packet.hash())) return;
+        if (!TexturePackBypasser.shouldBypass(serverData == null ? null : serverData.ip, packet.url())) return;
         connection.send(new ServerboundResourcePackPacket(packet.id(), ServerboundResourcePackPacket.Action.ACCEPTED));
         connection.send(new ServerboundResourcePackPacket(packet.id(), ServerboundResourcePackPacket.Action.DOWNLOADED));
         connection.send(new ServerboundResourcePackPacket(packet.id(), ServerboundResourcePackPacket.Action.SUCCESSFULLY_LOADED));

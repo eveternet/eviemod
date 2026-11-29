@@ -1,7 +1,8 @@
 # Hypixel Pack (3.0.1, Minecraft 26.1.2)
 
 The new shared-settings category defaults off, including old configurations and resets.
-Enabling installs the official SkyBlock pack in the active instance's resource-pack directory.
+Enabling bypasses official SkyBlock server-pack requests on Hypixel immediately and installs
+the official SkyBlock pack in the active instance's resource-pack directory.
 The player selects and orders it through Minecraft's normal Resource Packs screen. eviemod
 never changes pack selection, options, priority or server pack preferences. Disabling stops
 checks/interception and leaves the local pack and the player's selection intact.
@@ -19,7 +20,7 @@ their recorded `eviemod-hypixel-<UUID>.zip` path (a one-time UUID, not a hash or
 so their Minecraft selection ID and ordering remain intact. Updates replace the same path
 after temporary-file validation; hash and deployment version live only in configuration. `config/eviemod/hypixel-pack.json` stores that filename, deployment ID, format,
 URL, hash, last attempted check and pending reload. The worker verifies SHA-1 on startup/checks;
-the packet adapter checks file identity, size and modification time without blocking on hashing.
+the reload path checks file identity, size and modification time without blocking on hashing.
 SHA-1 verifies the API's content identity, not independent authenticity (HTTPS supplies that).
 
 API bodies are limited to 1 MiB and archives to 256 MiB, with connect/request deadlines.
@@ -32,8 +33,8 @@ a killed process can leave an inert `.tmp` file.
 
 Pack replacement and state replacement are individually atomic, not a cross-file transaction.
 A crash or disk failure between them can leave a new archive with old state. Hash verification
-then disables interception and refuses to overwrite the mismatch; normal server handling
-continues. Remove the managed ZIP (not unrelated packs) and use Check for updates to recover.
+then prevents local reloads and refuses to overwrite the mismatch; the enabled server-pack
+bypass remains active. Remove the managed ZIP (not unrelated packs) and use Check for updates to recover.
 Malformed state is preserved and logged, never silently reset.
 
 ## Checks and reloads
@@ -57,14 +58,30 @@ reload on entry. No local pack is forcibly activated.
 
 `HypixelServerPackMixin` targets `ClientCommonPacketListenerImpl.handleResourcePackPush`,
 after `PacketUtils.ensureRunningOnSameThread`, shared by configuration and play listeners.
-The server address must be `hypixel.net` or a subdomain. Packet URL and hash must match the
-validated API-installed pack exactly. Only then are ACCEPTED, DOWNLOADED and SUCCESSFULLY_LOADED
-sent for that request ID, without pushing anything into Minecraft's server-pack manager.
-This acknowledges the local substitute even if the player chooses not to select it.
-Unknown requests, changed deployments not yet checked, unsupported formats, proxies/custom
-hostnames, missing/corrupt files and incomplete initial setup retain vanilla handling. The
-adapter does not cancel unrelated pop-all operations or remove already-active server packs.
-Enable/setup before connecting for normal operation without the server-pack reload animation.
+The setting must be enabled, the server address must be `hypixel.net` or a subdomain, and the
+packet URL must be HTTPS on `resourcepacks.hypixel.net` under `/SkyBlock/`, with no explicit
+port, user info or fragment. This URL boundary is shared with the local download validator.
+Matching requests receive ACCEPTED, DOWNLOADED and SUCCESSFULLY_LOADED for that request ID,
+without pushing anything into Minecraft's server-pack manager. Packet hashes are deliberately
+ignored: changed deployment URLs/hashes, delayed API updates, startup checks, unsupported local
+formats and missing/corrupt local packs do not turn off an explicitly enabled bypass. Local
+download integrity checks still require the API's exact SHA-1.
+
+Acknowledging a request does not mean its assets are loaded. The player can leave the local
+pack unselected; missing or outdated local assets can produce missing or outdated visuals until
+the pack is updated and selected. The existing daily/manual update and pending-reload behavior
+is independent of interception. No extra toggle or settings migration is needed; the existing
+opt-in is preserved and missing/reset settings remain off.
+
+Disabled settings, malformed settings, unknown pack URLs and proxies/custom hostnames retain
+vanilla handling. The adapter does not cancel unrelated pop-all operations or remove already-active
+server packs. Enable before connecting (or reconnect after enabling) to avoid an already-loaded
+server pack. The URL ownership convention comes from the existing Hypixel API integration;
+an unrecognized future host/path will require an adapter update.
+
+The reported client log showed both a selected local eviemod Hypixel pack and a server pack,
+then a later disconnect saying the server requires a custom resource pack. It did not include
+the offered URL/hash, so it confirms vanilla handling occurred, not the precise failed gate.
 
 Regression fixtures cover discovery, persistence, attempts, integrity failures, interruptions,
 file ownership and safe replacement. Local compilation/fixtures do not prove live Hypixel

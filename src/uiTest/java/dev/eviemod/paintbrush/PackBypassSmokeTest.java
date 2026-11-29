@@ -15,6 +15,7 @@ final class PackBypassSmokeTest {
                 try { Class.forName("net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl"); }
                 catch (ClassNotFoundException e) { throw new AssertionError(e); }
                 if (new ModSettings.Values().texturePackBypasser) throw new AssertionError("Bypass must default off");
+                verifyBypassSetting();
                 var category = SettingsCategories.create(new ModSettings.Values(), List.of()).stream()
                     .filter(value -> value.name().getString().equals("Hypixel Pack")).findFirst().orElseThrow();
                 if (category.rootGroup().options().size() != 2) throw new AssertionError("Expected one toggle and one action");
@@ -29,5 +30,22 @@ final class PackBypassSmokeTest {
                 client.stop();
             }
         });
+    }
+    private static void verifyBypassSetting() {
+        var settings = EviemodSettings.STORE.values();
+        boolean original = settings.texturePackBypasser;
+        String url = "https://resourcepacks.hypixel.net/SkyBlock/uninstalled-deployment/pack.zip";
+        try {
+            settings.texturePackBypasser = false;
+            if (TexturePackBypasser.shouldBypass("hypixel.net", url))
+                throw new AssertionError("Disabled bypass must keep vanilla handling");
+            settings.texturePackBypasser = true;
+            if (!TexturePackBypasser.shouldBypass("hypixel.net", url))
+                throw new AssertionError("Enabled bypass must not need an installed deployment");
+            if (TexturePackBypasser.shouldBypass("example.com", url))
+                throw new AssertionError("Bypass must remain scoped to Hypixel");
+        } finally {
+            settings.texturePackBypasser = original;
+        }
     }
 }
