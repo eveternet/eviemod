@@ -91,9 +91,15 @@ Hypixel changes its deployment behavior.
 
 ## Local validation
 
-`./gradlew build --offline` passed compilation and regression tests.
-`./gradlew runClient -PuiSmokeTest -PpackCapture --offline` passed the offline Minecraft
-fixture: the new category has exactly the enable toggle and update action, renders with the
-feature off, and the common packet listener loads with the mixin applied. The fixture captures
-`run/screenshots/texture-pack-bypasser.png` and exits without joining a server. This is not a
-live Hypixel login test.
+`./gradlew build :uiTestClasses :eviemod-26.2:uiTestClasses -PuiSmokeTest --offline` passed
+both builds, fixture compilation and all 456 tests (228 per target). Artifact verification
+also passed. Policy regressions cover changed deployment URLs, opt-out, unrelated servers and
+unknown/malformed URLs; existing storage tests retain SHA-1, file ownership and failure coverage.
+
+Both `:runClient` and `:eviemod-26.2:runClient` with `-PuiSmokeTest -PpackCapture --offline`
+passed the offline Minecraft fixture: the category has exactly the enable toggle and update
+action, renders with the feature off, and the common packet listener loads with the mixin
+applied. The fixture checks the actual setting with an uninstalled deployment, verifies disabled
+and unrelated-server requests are not bypassed, then restores the setting without saving it.
+It captures `run/screenshots/texture-pack-bypasser.png` and exits without joining a server.
+These checks do not exercise a live Hypixel login or assert live server acceptance.
