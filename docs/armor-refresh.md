@@ -36,7 +36,7 @@ This workaround covers dye rendering; name/model overrides still require a valid
 
 Rarity continuity is enabled by default. The source configuration retains `rememberRarity` for compatibility; the UI exposes only enable/disable, shape and opacity. This document is source-only and is not bundled as an in-game reference.
 
-Backgrounds appear in real container slots and the nine main hotbar slots while on SkyBlock. Fake slots, cursor items and arbitrary previews are excluded. Rarity follows Skyblocker: pet data first, then lore, then tooltip style; never Minecraft rarity or a local custom name. Confirmed UUIDs and local slot identity bridge missing lore and UUIDs. No live item components are changed.
+Backgrounds appear in real container slots and the nine main hotbar slots while on SkyBlock. Fake slots, cursor items and arbitrary previews are excluded. Rarity follows Skyblocker's precedence: pet data first, then lore, then tooltip style; never Minecraft rarity or a local custom name. eviemod requires whole lore footers and exact tooltip-style rarity IDs, as described in [rarity visibility](rarity-visibility.md), rather than matching descriptive rarity mentions. Confirmed UUIDs and local slot identity bridge missing lore and UUIDs. No live item components are changed.
 
 Player/world changes clear all rarity memory. Changed/empty local slots clear their remembered identity. An item never observed with rarity is not guessed from its item ID. Same-type, same-ID swaps without UUIDs can retain the old rarity until full data returns.
 

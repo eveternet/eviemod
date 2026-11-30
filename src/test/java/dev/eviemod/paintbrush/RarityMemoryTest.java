@@ -39,12 +39,12 @@ class RarityMemoryTest {
         stack.set(DataComponents.TOOLTIP_STYLE, Identifier.parse("minecraft:epic"));
         assertNull(ItemRarity.read(stack));
     }
-    @Test void matchesSkyblockerLoreSubstringRulesWithoutRequiringCustomData() {
+    @Test void matchesRarityFootersWithoutRequiringCustomData() {
         for (var rarity : ItemRarity.values()) {
             assertEquals(rarity, ItemRarity.read(item(null, rarity.name().replace('_',' ') + " SWORD")));
         }
         assertEquals(ItemRarity.MYTHIC, ItemRarity.read(item(UUID, "a SHINY MYTHIC DUNGEON BOOTS a")));
-        assertEquals(ItemRarity.LEGENDARY, ItemRarity.read(item(UUID, "Find a LEGENDARY item")));
+        assertNull(ItemRarity.read(item(UUID, "Find a LEGENDARY item")));
         var vanilla = item(UUID, "RARE SWORD"); vanilla.remove(DataComponents.CUSTOM_DATA);
         assertEquals(ItemRarity.RARE, ItemRarity.read(vanilla));
     }
@@ -88,6 +88,13 @@ class RarityMemoryTest {
         assertEquals(ItemRarity.MYTHIC, memory.resolve(item(UUID, null)));
         assertNull(memory.resolve(item(UUID, "New unrecognized lore")));
         assertNull(memory.resolve(item(UUID, null)));
+    }
+    @Test void descriptiveRarityMentionsInvalidateRememberedRarity() {
+        var memory = new RarityMemory();
+        assertEquals(ItemRarity.MYTHIC, memory.observe(1, item(UUID, "MYTHIC BOOTS")));
+        assertNull(memory.observe(1, item(UUID, "- DIVINE Chocolate Rabbits")));
+        assertNull(memory.resolve(item(UUID, null)));
+        assertNull(memory.observe(1, item(null, null)));
     }
     @Test void backgroundObservationInvalidatesChangedStacksAndSlots() {
         RarityBackgrounds.clear();

@@ -7,11 +7,15 @@ import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 
-/** Lookup behavior verified against the supplied Skyblocker 6.10.2+26.1.2 JAR. */
+/** Pet/lore/style precedence from Skyblocker, with stricter lore footer matching. */
 public enum ItemRarity {
     COMMON(0xffffff), UNCOMMON(0x55ff55), RARE(0x5555ff), EPIC(0xaa00aa),
     LEGENDARY(0xffaa00), MYTHIC(0xff55ff), DIVINE(0x55ffff),
@@ -22,13 +26,16 @@ public enum ItemRarity {
     // leaves ample room for future fields while bounding work before JSON parsing.
     static final int MAX_PET_INFO_LENGTH = 64 * 1024;
 
-    private static Optional<String> containsName(String text) {
-        String match = null;
-        for (ItemRarity rarity : values()) {
-            if (text.contains(rarity.name().replace('_', ' '))) match = rarity.name();
-        }
-        if (text.contains("UNKNOWN")) match = "UNKNOWN";
-        return Optional.ofNullable(match);
+    // Match the whole footer, not rarity mentions in descriptions or menu counters.
+    // Keep uppercase item types open-ended; Hypixel adds new multi-word categories.
+    // See docs/rarity-visibility.md for the supported decorations and assumptions.
+    private static final Pattern LORE_FOOTER = Pattern.compile(
+        "(?:a )?(?:SHINY )?(" + Stream.of(values()).map(rarity -> rarity.name().replace('_', ' '))
+            .collect(Collectors.joining("|")) + "|UNKNOWN)(?: [A-Z]+)*(?: a)?(?: \\(ID [A-Z][0-9]+\\))?");
+
+    private static Optional<String> footerName(String text) {
+        var match = LORE_FOOTER.matcher(ChatFormatting.stripFormatting(text).strip());
+        return match.matches() ? Optional.of(match.group(1).replace(' ', '_')) : Optional.empty();
     }
     private static ItemRarity known(String name) { return name.equals("UNKNOWN") ? null : valueOf(name); }
 
@@ -52,15 +59,17 @@ public enum ItemRarity {
                 return tier;
             } catch (RuntimeException ignored) { return null; }
         }
-        // Scan all lore bottom-to-top; lore need not be the final line or have custom data.
+        // A footer can precede appended prices/menu instructions; custom data is not required.
         var lore = stack.get(DataComponents.LORE);
         if (lore != null) for (int i = lore.lines().size() - 1; i >= 0; i--) {
-            var match = containsName(lore.lines().get(i).getString());
+            var match = footerName(lore.lines().get(i).getString());
             if (match.isPresent()) return known(match.get());
         }
         var style = stack.get(DataComponents.TOOLTIP_STYLE);
-        if (style != null && style.getNamespace().equals("hypixel_skyblock"))
-            return containsName(style.getPath().toUpperCase(Locale.ENGLISH)).map(ItemRarity::known).orElse(null);
+        if (style != null && style.getNamespace().equals("hypixel_skyblock")) {
+            try { return known(style.getPath().toUpperCase(Locale.ROOT)); }
+            catch (IllegalArgumentException ignored) { return null; }
+        }
         return null;
     }
 
