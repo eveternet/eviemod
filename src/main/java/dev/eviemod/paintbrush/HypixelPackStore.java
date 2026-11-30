@@ -115,11 +115,17 @@ final class HypixelPackStore {
         } catch (RuntimeException e) { throw new IOException("Malformed Hypixel pack response", e); }
     }
     private static void validate(Pack pack) {
-        URI uri = URI.create(pack.url());
         if (pack.format() <= 0 || !pack.hash().matches("[0-9a-f]{40}") || pack.version() == null
-            || !"https".equals(uri.getScheme()) || !"resourcepacks.hypixel.net".equals(uri.getHost())
-            || uri.getPort() != -1 || uri.getUserInfo() != null || uri.getFragment() != null
-            || !uri.getPath().startsWith("/SkyBlock/")) throw new IllegalArgumentException("Invalid official pack metadata");
+            || !isOfficialPackUrl(pack.url())) throw new IllegalArgumentException("Invalid official pack metadata");
+    }
+    static boolean isOfficialPackUrl(String url) {
+        if (url == null) return false;
+        try {
+            URI uri = URI.create(url);
+            return "https".equals(uri.getScheme()) && "resourcepacks.hypixel.net".equals(uri.getHost())
+                && uri.getPort() == -1 && uri.getUserInfo() == null && uri.getFragment() == null
+                && uri.getPath().startsWith("/SkyBlock/");
+        } catch (IllegalArgumentException e) { return false; }
     }
     static String hash(Path path) throws IOException {
         try {
