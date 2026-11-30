@@ -42,6 +42,60 @@ class SkyblockerRarityRulesTest {
         stack.set(DataComponents.TOOLTIP_STYLE, Identifier.parse("minecraft:legendary"));
         assertNull(ItemRarity.read(stack));
     }
+    @Test void hoppityPityMenuHasNoRarityDespiteColoredRarityMentions() {
+        var stack = stack("Contains the following pity counters:",
+            "§7- §d§lMYTHIC §aChocolate Rabbits", "§7- §b§lDIVINE §aChocolate Rabbits",
+            "", "§eClick to view!");
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("Hoppity's Hunt Pity"));
+        stack.set(DataComponents.TOOLTIP_STYLE, Identifier.parse("hypixel_skyblock:base"));
+        assertNull(ItemRarity.read(stack));
+    }
+    @Test void paragonShardKeepsItsRarityAboveAppendedBazaarPrices() {
+        var stack = stack("Slayer Discount I", "Grants a +0.5% discount on starting", "Slayer Quests.",
+            "", "You can Syphon this shard from", "your Hunting Box.", "",
+            "Right-click to send to Hunting Box!", "Shift Right-click to move all!", "",
+            "§6§lLEGENDARY COMBAT SHARD §8(ID L54)",
+            "Bazaar Buy Price: 1,633,025.9 Coins", "Bazaar Sell Price: 1,505,228.8 Coins");
+        assertEquals(ItemRarity.LEGENDARY, ItemRarity.read(stack));
+    }
+    @Test void descriptiveMentionsDoNotActAsFootersOrOverrideRealRarity() {
+        for (String mention : List.of("- MYTHIC Chocolate Rabbits", "DIVINE Chocolate Rabbits",
+                "Find a LEGENDARY item", "Upgrade to MYTHIC", "RARE DROP!", "UNCOMMONLY",
+                "- DIVINE CHOCOLATE RABBITS", "LEGENDARY SWORD: 5 coins")) {
+            assertNull(ItemRarity.read(stack(mention)), mention);
+            assertEquals(ItemRarity.RARE, ItemRarity.read(stack("RARE SWORD", mention)), mention);
+        }
+    }
+    @Test void fullFootersSupportFormattingDecorationsAndMultiwordTypes() {
+        for (var rarity : ItemRarity.values()) {
+            String name = rarity.name().replace('_', ' ');
+            assertEquals(rarity, ItemRarity.read(stack(name)));
+            assertEquals(rarity, ItemRarity.read(stack("§6§la SHINY " + name + " DUNGEON BOOTS §ka")));
+        }
+        assertEquals(ItemRarity.RARE, ItemRarity.read(stack("RARE FISHING ROD")));
+        assertEquals(ItemRarity.EPIC, ItemRarity.read(stack("EPIC REFORGE STONE")));
+        var stack = stack();
+        stack.set(DataComponents.LORE, new ItemLore(List.of(
+            Component.literal("LEGENDARY ").withStyle(net.minecraft.ChatFormatting.GOLD)
+                .append(Component.literal("COMBAT SHARD").withStyle(net.minecraft.ChatFormatting.BOLD))
+                .append(Component.literal(" (ID L54)").withStyle(net.minecraft.ChatFormatting.DARK_GRAY)))));
+        assertEquals(ItemRarity.LEGENDARY, ItemRarity.read(stack));
+    }
+    @Test void tooltipStyleUsesExactRarityIdentifiersOnly() {
+        var stack = stack("Find a MYTHIC item");
+        for (var rarity : ItemRarity.values()) {
+            stack.set(DataComponents.TOOLTIP_STYLE,
+                Identifier.parse("hypixel_skyblock:" + rarity.name().toLowerCase(java.util.Locale.ROOT)));
+            assertEquals(rarity, ItemRarity.read(stack));
+        }
+        for (String path : List.of("base", "unknown", "not_rare", "legendary_menu", "menu/mythic")) {
+            stack.set(DataComponents.TOOLTIP_STYLE, Identifier.parse("hypixel_skyblock:" + path));
+            assertNull(ItemRarity.read(stack), path);
+        }
+        stack.set(DataComponents.TOOLTIP_STYLE, Identifier.parse("hypixel_skyblock:legendary"));
+        stack.set(DataComponents.LORE, stack("UNKNOWN SWORD").get(DataComponents.LORE));
+        assertNull(ItemRarity.read(stack));
+    }
     @Test void validPetsOverrideLoreAndApplyTierBoost() {
         assertEquals(ItemRarity.RARE, ItemRarity.read(pet("{\"type\":\"SHEEP\",\"tier\":\"RARE\"}")));
         assertEquals(ItemRarity.EPIC, ItemRarity.read(pet("{\"type\":\"SHEEP\",\"tier\":\"RARE\",\"heldItem\":\"PET_ITEM_TIER_BOOST\"}")));

@@ -55,6 +55,10 @@ class RarityCacheTest {
         assertEquals(ItemRarity.RARE, cache.get(stack).rarity());
         lore(stack, "MYTHIC SWORD");
         assertEquals(ItemRarity.MYTHIC, cache.get(stack).rarity());
+        lore(stack, "- DIVINE Chocolate Rabbits");
+        var descriptive = cache.get(stack);
+        assertNull(descriptive.rarity());
+        assertSame(descriptive, cache.get(stack));
         stack.remove(DataComponents.LORE);
         stack.set(DataComponents.TOOLTIP_STYLE, Identifier.parse("hypixel_skyblock:divine"));
         assertEquals(ItemRarity.DIVINE, cache.get(stack).rarity());
