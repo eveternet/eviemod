@@ -20,7 +20,7 @@ public abstract class EquipmentLayerRendererMixin {
             @Local(argsOnly = true) ItemStack stack) {
         var models = PaintBrushClient.models();
         return dev.eviemod.paintbrush.ItemAppearance.equipmentAsset(stack,
-            models == null ? null : models.get(dev.eviemod.paintbrush.SkyBlockUuid.read(stack)), original);
+            models == null ? null : models.resolve(stack, null), original);
     }
 
     @ModifyExpressionValue(

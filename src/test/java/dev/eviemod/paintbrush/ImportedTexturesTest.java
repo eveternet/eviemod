@@ -1,5 +1,6 @@
 package dev.eviemod.paintbrush;
 
+import dev.eviemod.compat.ItemFixtures;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import java.awt.image.BufferedImage;
@@ -22,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ImportedTexturesTest {
     @TempDir Path directory;
     @BeforeAll static void bootstrap() {
-        ModelOverridesTest.bootstrap(); ItemModels.bootstrap(); SpecialModelRenderers.bootstrap();
+        ItemFixtures.bootstrap(); ItemModels.bootstrap(); SpecialModelRenderers.bootstrap();
     }
     private static byte[] png(int width, int height) throws Exception {
         var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);

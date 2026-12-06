@@ -34,7 +34,7 @@ public final class HelmetSkins {
         return stack.is(Items.PLAYER_HEAD) || (equipment != null && equipment.slot() == EquipmentSlot.HEAD);
     }
     public static Identifier resolve(ItemStack stack) {
-        if (overrides == null || !supports(stack)) return null;
+        if (overrides == null || overrides.isEmpty() || !supports(stack)) return null;
         var id = overrides.get(SkyBlockUuid.read(stack));
         return ImportedTextures.isHelmet(id) && TextureImportClient.available(id) ? id : null;
     }

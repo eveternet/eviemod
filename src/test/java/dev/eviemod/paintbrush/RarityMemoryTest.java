@@ -1,5 +1,6 @@
 package dev.eviemod.paintbrush;
 
+import dev.eviemod.compat.ItemFixtures;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -16,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class RarityMemoryTest {
     private static final String UUID = "f1aa0d73-40e3-4950-ba29-e3b66745d2bd";
     private static final String OTHER = "f1aa0d73-40e3-4950-ba29-e3b66745d2be";
-    @BeforeAll static void bootstrap() { ModelOverridesTest.bootstrap(); }
+    @BeforeAll static void bootstrap() { ItemFixtures.bootstrap(); }
     private static ItemStack item(String uuid, String rarity) {
         var stack = new ItemStack(Items.LEATHER_BOOTS);
         var tag = new CompoundTag(); tag.putString("id", "SPEED_WITHER_BOOTS");
