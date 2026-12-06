@@ -10,7 +10,11 @@ sourceSets {
         resources.srcDirs = [rootProject.file('src/test/resources')]
     }
 }
-jar { archiveClassifier = "mc${minecraftVersion}" }
+jar {
+    archiveClassifier = "mc${minecraftVersion}"
+    // Repacking the bundled dependencies costs more than restoring this reproducible JAR.
+    outputs.cacheIf { true }
+}
 
 repositories {
     mavenCentral()
