@@ -21,6 +21,8 @@ public final class ModelOverrides {
 
     public ModelOverrides(Path file) { this.file = file; }
 
+    boolean isEmpty() { return overrides.isEmpty(); }
+
     public Identifier get(UUID uuid) { return uuid == null ? null : overrides.get(uuid); }
 
     public Identifier resolve(ItemStack stack, Identifier original) {

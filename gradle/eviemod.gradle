@@ -82,3 +82,12 @@ if (providers.gradleProperty('mergedCapture').isPresent()) {
 if (providers.gradleProperty('scoreSyncSmoke').isPresent()) {
     loom.runs.client.runDir = 'run/score-sync-fixture'
 }
+
+// Run on demand, outside the test suite, with the selected target's Minecraft classes.
+tasks.register('benchmarkModelLookup', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.eviemod.paintbrush.ModelLookupBenchmark'
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    maxHeapSize = '512m'
+}
