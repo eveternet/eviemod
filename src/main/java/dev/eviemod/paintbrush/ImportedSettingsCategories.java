@@ -19,7 +19,7 @@ final class ImportedSettingsCategories {
             .binding(initial, get, set).controller(BooleanController.createBuilder().build()).build();
     }
     static List<ConfigCategory> create(ModSettings.Values draft) {
-        return List.of(garden(draft), dungeons(draft), commands(draft), hotkeys(draft));
+        return List.of(garden(draft), dungeons(draft), slayer(draft), commands(draft), hotkeys(draft));
     }
     private static Option<Boolean> compactToggle(String path, String name, String description, boolean initial, Supplier<Boolean> get, Consumer<Boolean> set) {
         var option = Option.<Boolean>createBuilder().id(id(path)).name(text(name))
@@ -105,6 +105,17 @@ final class ImportedSettingsCategories {
                 () -> values.announceCritPartyChat, value -> { values.announceCritPartyChat = value; draft.choose("dungeons.announceCritPartyChat"); }))
             .build());
         return category.build();
+    }
+    private static ConfigCategory slayer(ModSettings.Values draft) {
+        var values = draft.features.skyblock;
+        return ConfigCategory.createBuilder().id(id("slayer")).name(text("Slayer"))
+            .option(toggle("slayer/sven_solver", "Wolf Slayer V Solver",
+                "Outline your Packmaster Soul and draw a line to it. During possession, follow the Alpha Chief hosting it.", false,
+                () -> values.svenSolver, value -> { values.svenSolver = value; draft.choose("skyblock.svenSolver"); }))
+            .option(Option.<java.awt.Color>createBuilder().id(id("slayer/sven_color")).name(text("Solver Color"))
+                .binding(new java.awt.Color(ImportedFeatures.Skyblock.DEFAULT_SVEN_COLOR), () -> new java.awt.Color(values.svenColor),
+                    value -> { values.svenColor = value.getRGB() & 0xFFFFFF; draft.choose("skyblock.svenColor"); })
+                .controller(ColourController.createBuilder().hasAlpha(false).build()).build()).build();
     }
     private static ConfigCategory commands(ModSettings.Values draft) {
         var category = ConfigCategory.createBuilder().id(id("chat_commands")).name(text("Chat Commands"));

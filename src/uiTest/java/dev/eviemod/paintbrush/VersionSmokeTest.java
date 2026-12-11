@@ -41,6 +41,7 @@ final class VersionSmokeTest {
                     "net.minecraft.world.item.component.DyedItemColor",
                     "net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer",
                     "net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer",
+                    "net.minecraft.client.renderer.entity.WolfRenderer",
                     "net.minecraft.client.renderer.entity.LivingEntityRenderer"
                 }) {
                     try { Class.forName(target); }

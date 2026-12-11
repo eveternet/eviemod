@@ -12,6 +12,7 @@ public final class ImportedFeatureClient {
         dev.eviemod.features.dungeons.CellsAlignmentClient.initialize();
         dev.eviemod.features.dungeons.AnnounceCritClient.initialize();
         dev.eviemod.features.dungeons.PartyFinderAlertClient.initialize();
+        dev.eviemod.features.slayer.SvenClient.initialize();
         GardenToolsClient.initialize();
         CustomCommandHotkeys.initialize();
         PartyCommandController.register();

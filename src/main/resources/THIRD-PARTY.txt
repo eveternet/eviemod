@@ -22,3 +22,6 @@ Fabric Language Kotlin ${fabricKotlinVersion}, unmodified.
 Source: https://github.com/FabricMC/fabric-language-kotlin
 Includes the Kotlin runtime and supporting libraries, with their original licenses
 and metadata retained in the nested JARs.
+
+The Wolf Slayer V solver uses CaribouStonks by Siroz555 as a behavioral reference.
+Source: https://github.com/Siroz555/CaribouStonks/tree/4dcad264da8f8ae50bc8719f4abf214a70bf6276/src/main/java/fr/siroz/cariboustonks/features/slayers/sven
