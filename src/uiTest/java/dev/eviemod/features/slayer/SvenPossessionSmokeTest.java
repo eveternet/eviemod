@@ -25,6 +25,7 @@ public final class SvenPossessionSmokeTest {
     public void start() {
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
             client.options.onboardAccessibility = false;
+            client.options.pauseOnLostFocus = false;
             ClientUi.setScreen(client, new TitleScreen());
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
