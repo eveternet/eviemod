@@ -36,7 +36,7 @@ public final class SvenPossessionSmokeTest {
                     worlds.openWorld(save, () -> client.stop());
                 else worlds.createFreshLevel(save, MinecraftServer.DEMO_SETTINGS, WorldOptions.DEMO_OPTIONS,
                     WorldPresets::createNormalWorldDimensions, title);
-            } else if (client.player != null && client.level != null) {
+            } else if (client.player != null && client.level != null && client.player.tickCount > 20) {
                 exercise(client.level, client.player.position().add(0, 8, 0));
                 LoggerFactory.getLogger("eviemod-fixture").info("EVIEMOD_SVEN_POSSESSION_OK");
                 client.stop();
@@ -50,6 +50,11 @@ public final class SvenPossessionSmokeTest {
         var range = boss.getBoundingBox();
         var bossTag = stand(world, at, "☠ Packmaster Soul 60M/60M❤");
         var bossOwner = stand(world, at, "Eve's SLAYER BOSS");
+        var nearby = world.getEntitiesOfClass(ArmorStand.class, range.inflate(48), ArmorStand::hasCustomName);
+        check(nearby.contains(bossTag) && nearby.contains(bossOwner), "fixture hologram insertion: " + nearby);
+        check(world.getEntitiesOfClass(Wolf.class, bossTag.getBoundingBox().inflate(0, 1.5, 0),
+            wolf -> wolf.isAlive() && !wolf.isBaby()).contains(boss), "fixture boss insertion: " + boss.getBoundingBox()
+                + " tag=" + bossTag.getBoundingBox() + " health=" + boss.getHealth());
         tracker.tick(range, true);
         check(tracker.target() == boss && tracker.lineTarget() == boss, "visible boss");
 
