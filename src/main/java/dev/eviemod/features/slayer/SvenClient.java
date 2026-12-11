@@ -10,7 +10,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.SimpleGizmoCollector;
-import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.DisplaySlot;
 
@@ -65,13 +66,18 @@ public final class SvenClient {
         return SvenEncounter.activeSidebar(sidebar.getDisplayName().getString(), rows);
     }
 
+    public static void onEntityData(int id) {
+        if (fight != null && level == Minecraft.getInstance().level && EviemodSettings.features().skyblock.svenSolver
+            && level.getEntity(id) instanceof ArmorStand tag) fight.onNameUpdate(tag);
+    }
+
     public static void soulParticle(double x, double y, double z) {
         if (fight != null && level == Minecraft.getInstance().level && EviemodSettings.features().skyblock.svenSolver)
             fight.soulParticle(x, y, z);
     }
 
-    public static int outline(Wolf wolf) {
-        if (fight == null || fight.target() != wolf || !wolf.isAlive() || !EviemodSettings.features().skyblock.svenSolver) return 0;
+    public static int outline(Entity entity) {
+        if (fight == null || fight.target() != entity || !entity.isAlive() || !EviemodSettings.features().skyblock.svenSolver) return 0;
         return 0xFF000000 | EviemodSettings.features().skyblock.svenColor;
     }
 
@@ -85,7 +91,7 @@ public final class SvenClient {
         float partial = camera.getCameraEntityPartialTicks(context.deltaTracker());
         var to = endpoint.getPosition(partial).add(0, endpoint.getBbHeight() * 0.5, 0);
         try (var collector = Gizmos.withCollector(lines)) {
-            Gizmos.line(from, to, color, 2f).setAlwaysOnTop();
+            Gizmos.line(from, to, color, 4f).setAlwaysOnTop();
         }
         context.levelRenderer().addMainThreadGizmos(lines.drainGizmos());
     }

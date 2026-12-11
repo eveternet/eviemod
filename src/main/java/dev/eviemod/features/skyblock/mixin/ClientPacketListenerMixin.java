@@ -14,6 +14,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
 public class ClientPacketListenerMixin {
+   @Inject(method = "handleSetEntityData", at = @At("TAIL"))
+   private void eviemod$observeSvenName(net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket packet, CallbackInfo ci) {
+      dev.eviemod.features.slayer.SvenClient.onEntityData(packet.id());
+   }
+
    @Inject(method = "handleParticleEvent", at = @At("TAIL"))
    private void eviemod$observeSvenParticle(net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket packet, CallbackInfo ci) {
       dev.eviemod.compat.SvenParticles.observe(packet);

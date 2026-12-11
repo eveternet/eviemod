@@ -2,6 +2,9 @@ package dev.eviemod.features.slayer;
 
 import dev.eviemod.compat.ClientUi;
 import java.nio.file.Files;
+import dev.eviemod.paintbrush.EviemodSettings;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -22,6 +25,9 @@ public final class SvenPossessionSmokeTest {
     private static int nextEntityId = 1_000_000;
     private boolean started;
     private boolean exercised;
+    private int renderTicks;
+    private static final int OUTLINE = 0xFF7933;
+    private static final String BOSS_LABEL = "[Lv512] \uE071\uE078 ☠ Packmaster Soul 39.6M/60M❤";
 
     public void start() {
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
@@ -41,17 +47,73 @@ public final class SvenPossessionSmokeTest {
             } else if (started && !exercised && client.player != null && client.level != null && client.player.tickCount > 20) {
                 exercised = true;
                 exercise(client.level, client.player.position().add(0, 8, 0));
-                LoggerFactory.getLogger("eviemod-fixture").info("EVIEMOD_SVEN_POSSESSION_OK");
-                client.stop();
+                prepareOutlineScene(client);
+            } else if (exercised && ++renderTicks == 20) {
+                Screenshot.takeScreenshot(ClientUi.mainRenderTarget(client), image -> {
+                    try (image) {
+                        int left = 0, right = 0;
+                        int cx = image.getWidth() / 2, cy = image.getHeight() / 2;
+                        for (int y = cy / 2; y < cy + cy / 2; y++) {
+                            for (int x = cx / 2; x < cx + cx / 2; x++) {
+                                int pixel = image.getPixel(x, y);
+                                if (Math.abs((pixel >> 16 & 255) - 255) > 12 || Math.abs((pixel >> 8 & 255) - 121) > 12
+                                    || Math.abs((pixel & 255) - 51) > 12) continue;
+                                if (x < cx - 5) left++;
+                                if (x > cx + 5) right++;
+                            }
+                        }
+                        image.writeToFile(client.gameDirectory.toPath().resolve("sven-outline.png"));
+                        check(left >= 10 && right >= 10, "rendered wolf silhouette (" + left + ", " + right + " pixels)");
+                        LoggerFactory.getLogger("eviemod-fixture").info("EVIEMOD_SVEN_POSSESSION_OK");
+                        client.stop();
+                    } catch (java.io.IOException e) {
+                        throw new java.io.UncheckedIOException(e);
+                    }
+                });
             }
         });
+    }
+
+    private static void prepareOutlineScene(Minecraft client) {
+        Vec3 at = client.player.position().add(0, 50, 0);
+        Wolf camera = wolf(client.level, at);
+        camera.setNoGravity(true);
+        camera.setYRot(0);
+        camera.setXRot(0);
+        camera.setOldPosAndRot();
+        client.setCameraEntity(camera);
+        Vec3 point = at.add(0, 0, 4);
+        Wolf wolf = wolf(client.level, point);
+        wolf.setNoGravity(true);
+        wolf.setOldPosAndRot();
+        stand(client.level, point, BOSS_LABEL);
+        stand(client.level, point, "Eve's SLAYER BOSS");
+        var tracker = new SvenTracker(client.level, "Eve");
+        tracker.tick(wolf.getBoundingBox(), true);
+        check(tracker.target() == wolf, "decorated boss selected for rendering");
+
+        // Install the offline encounter only in this fixture process. The production server gate stays intact.
+        try {
+            var field = SvenClient.class.getDeclaredField("fight");
+            field.setAccessible(true);
+            field.set(null, tracker);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+        var settings = EviemodSettings.features().skyblock;
+        settings.svenSolver = true;
+        settings.svenColor = OUTLINE;
+        var dispatcher = client.getEntityRenderDispatcher();
+        var state = dispatcher.extractEntity(wolf, 1);
+        check(state.appearsGlowing() && state.outlineColor == (0xff000000 | OUTLINE), "wolf renderer outline");
+        check(dispatcher.extractEntity(camera, 1).outlineColor != state.outlineColor, "unrelated wolf renderer");
     }
 
     private static void exercise(ClientLevel world, Vec3 at) {
         var tracker = new SvenTracker(world, "Eve");
         Wolf boss = wolf(world, at);
         var range = boss.getBoundingBox();
-        var bossTag = stand(world, at, "☠ Packmaster Soul 60M/60M❤");
+        var bossTag = stand(world, at, BOSS_LABEL);
         var bossOwner = stand(world, at, "Eve's SLAYER BOSS");
         var nearby = world.getEntitiesOfClass(ArmorStand.class, range.inflate(48), ArmorStand::hasCustomName);
         check(nearby.contains(bossTag) && nearby.contains(bossOwner), "fixture hologram insertion: " + nearby);
@@ -82,7 +144,7 @@ public final class SvenPossessionSmokeTest {
         check(tracker.target() == chief && tracker.lineTarget() == chief, "tracked host after ownership plate removal");
 
         world.removeEntity(bossTag.getId(), Entity.RemovalReason.DISCARDED);
-        var replacement = stand(world, host, "☠ Packmaster Soul 60M/60M❤");
+        var replacement = stand(world, host, BOSS_LABEL);
         stand(world, host, "Eve's SLAYER BOSS");
         chief.setHealth(1);
         tracker.tick(range, true);

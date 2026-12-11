@@ -1,17 +1,17 @@
 # Wolf Slayer V
 
-The Slayer category in `/eviemod` controls the target outline and crosshair line. Both share a color and a single switch, initially off.
+Enable the solver under Slayer in `/eviemod`. The outline and crosshair line share the selected color.
+
+The solver ports Siroz555’s CaribouStonks Alpha Chief tracking and possession scoring. The original LGPL license and the GPL it incorporates are bundled under `licenses/`. The game adapters provide boss discovery, packet observations and rendering on both supported Minecraft versions. [Upstream implementation](https://github.com/Siroz555/CaribouStonks/tree/4dcad264da8f8ae50bc8719f4abf214a70bf6276/src/main/java/fr/siroz/cariboustonks/features/slayers/sven)
 
 ## Encounter identification
 
-The client checks the visible Hypixel SkyBlock sidebar every five ticks for a tier V wolf quest and the active boss objective. It searches within 48 blocks of the player for named armor stands. An exact local owner label, a recognized mob label and a single unclaimed live wolf (adult for the boss) must agree before tracking begins. Two nearby local owner labels can overlap during possession. A competing owner or multiple unclaimed bodies delay acquisition. Once a body is identified, it stays tracked through missing or replaced holograms while its body remains in the encounter. Leaving the quest, disabling the setting or changing worlds clears the encounter.
+On Hypixel, the SkyBlock sidebar must show a tier V wolf quest and the active boss objective. The solver looks for the mob name inside its label. The December 11 screenshot shows three icons between the level and “Packmaster Soul”. The earlier full-label expression rejected this layout before the renderer received a target. The examples in tests use representative icon code points.
 
-The label parser accepts level and health decorations and both possessive spellings seen in player owner tags. The SkyHanni fixtures include a Packmaster Soul and a Warrior Wolf with these decorations. [Mob label and owner examples](https://github.com/hannibal002/SkyHanni/blob/004df29a92af2ef352f62f074593623dbef1ce07/src/main/java/at/hannibal2/skyhanni/data/mob/MobFilter.kt)
+A nearby local owner stand is required when binding a boss or chief. A conflicting owner prevents that binding. The boss lookup matches an adult wolf by spawn age and distance. For a chief, the upstream solver takes the nearest live mob under the label, excluding the boss and bodies it already tracks. Metadata updates trigger discovery, and a five-tick scan retries delayed labels.
 
-## Possession
+## Possession and rendering
 
-While the boss is invisible, the unique closest eligible chief within 1.5 horizontal blocks of its tag gains evidence each tick. A two-SOUL particle packet within two blocks of a chief adds a stronger observation. Chiefs at one client health point or less are stunned. Evidence decays each tick, and a challenger needs a lead to displace a supported target. During a handoff, the line can follow the verified boss name tag above the host until evidence identifies a chief to outline. When the hologram disappears, the solver can still use the hidden boss position and soul particles to identify an owned chief.
+The visible boss is the target. During possession the solver scores chiefs using horizontal proximity to the boss name tag and nearby two-SOUL packets. Stunned and removed chiefs are ineligible. Evidence decays each tick. Upstream keeps the current host until it becomes ineligible or a stronger candidate clears the switch margin. The line follows the verified boss tag while waiting for an initial host.
 
-These observations and tuning come from Siroz555's CaribouStonks. eviemod implements its own tracking, settings and rendering. Automated fixtures exercise the label formats and possession rules. Live server labels and particle behavior can change. [Reference solver](https://github.com/Siroz555/CaribouStonks/tree/4dcad264da8f8ae50bc8719f4abf214a70bf6276/src/main/java/fr/siroz/cariboustonks/features/slayers/sven)
-
-The offline possession fixture exercises the visible → possessed → visible transition with Minecraft wolves and armor stands, overlapping ownership tags, tag replacement and another player's wolf. Run either target's `runClient` with `-PuiSmokeTest -PsvenSmokeTest`. It creates a dedicated local fixture world.
+Run either target’s `runClient` with `-PuiSmokeTest -PsvenSmokeTest` for the offline encounter and silhouette check. The fixture checks a decorated label, possession and recovery in a Minecraft world, extracts the wolf render state and checks for the configured orange outline on both sides of the wolf in a captured frame. Live modpack rendering is a separate check.
