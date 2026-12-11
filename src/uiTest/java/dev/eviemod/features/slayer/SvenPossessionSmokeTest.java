@@ -1,12 +1,13 @@
 package dev.eviemod.features.slayer;
 
 import dev.eviemod.compat.ClientUi;
-import java.nio.file.Files;
 import dev.eviemod.paintbrush.EviemodSettings;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
+import java.nio.file.Files;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
@@ -25,7 +26,9 @@ public final class SvenPossessionSmokeTest {
     private static int nextEntityId = 1_000_000;
     private boolean started;
     private boolean exercised;
-    private int renderTicks;
+    private int outlinedFrames;
+    private int sceneTicks;
+    private boolean captureRequested;
     private static final int OUTLINE = 0xFF7933;
     private static final String BOSS_LABEL = "[Lv512] \uE071\uE078 ☠ Packmaster Soul 39.6M/60M❤";
 
@@ -34,6 +37,14 @@ public final class SvenPossessionSmokeTest {
             client.options.onboardAccessibility = false;
             client.options.pauseOnLostFocus = false;
             ClientUi.setScreen(client, new TitleScreen());
+        });
+        LevelExtractionEvents.END_EXTRACTION.register(context -> {
+            if (!exercised || captureRequested) return;
+            var state = context.levelState();
+            if (state.shouldShowEntityOutlines && state.entityRenderStates.stream().anyMatch(entity ->
+                entity.entityType == EntityTypes.WOLF && entity.outlineColor == (0xff000000 | OUTLINE))) {
+                outlinedFrames++;
+            }
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!started && ClientUi.screen(client) instanceof TitleScreen title && ClientUi.overlay(client) == null) {
@@ -44,11 +55,13 @@ public final class SvenPossessionSmokeTest {
                     worlds.openWorld(save, () -> client.stop());
                 else worlds.createFreshLevel(save, MinecraftServer.DEMO_SETTINGS, WorldOptions.DEMO_OPTIONS,
                     WorldPresets::createNormalWorldDimensions, title);
-            } else if (started && !exercised && client.player != null && client.level != null && client.player.tickCount > 20) {
+            } else if (started && !exercised && client.player != null && client.level != null && client.player.tickCount > 20
+                && ClientUi.screen(client) == null && ClientUi.overlay(client) == null) {
                 exercised = true;
                 exercise(client.level, client.player.position().add(0, 8, 0));
                 prepareOutlineScene(client);
-            } else if (exercised && ++renderTicks == 20) {
+            } else if (exercised && !captureRequested && (++sceneTicks >= 600 || outlinedFrames >= 3)) {
+                captureRequested = true;
                 Screenshot.takeScreenshot(ClientUi.mainRenderTarget(client), image -> {
                     try (image) {
                         int pixels = 0, minX = image.getWidth(), minY = image.getHeight(), maxX = 0, maxY = 0;
@@ -66,8 +79,8 @@ public final class SvenPossessionSmokeTest {
                             }
                         }
                         image.writeToFile(client.gameDirectory.toPath().resolve("sven-outline.png"));
-                        check(pixels >= 30 && maxX - minX >= 12 && maxY - minY >= 12,
-                            "rendered wolf silhouette (" + pixels + " orange pixels)");
+                        check(outlinedFrames >= 3 && pixels >= 30 && maxX - minX >= 12 && maxY - minY >= 12,
+                            "rendered wolf silhouette (" + outlinedFrames + " outlined frames, " + pixels + " orange pixels)");
                         LoggerFactory.getLogger("eviemod-fixture").info("EVIEMOD_SVEN_POSSESSION_OK");
                         client.stop();
                     } catch (java.io.IOException e) {
