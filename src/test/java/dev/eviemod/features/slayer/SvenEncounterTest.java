@@ -24,6 +24,7 @@ class SvenEncounterTest {
     @Test void parsesOnlyEncounterLabelsAndExactOwners() {
         assertEquals(BOSS, SvenEncounter.role("§8[Lv487]  ☠ Packmaster Soul 28.4M/40M❤"));
         assertEquals(WARRIOR, SvenEncounter.role("[Lv356]  ☠ Warrior Wolf 2.3M/4M❤"));
+        assertEquals(RANGER, SvenEncounter.role("[Lv356]  ☠ Ranger Wolf 8M/8M\uE010"));
         assertEquals(EXPLOSIVE, SvenEncounter.role("☠ Explosive Wolf 0/8M❤"));
         assertEquals(HOWLING, SvenEncounter.role("Howling Wolf"));
         assertNull(SvenEncounter.role("My Warrior Wolf Pet"));

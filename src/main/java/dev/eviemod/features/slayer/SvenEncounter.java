@@ -18,7 +18,7 @@ final class SvenEncounter {
 
     private static final Pattern MOB = Pattern.compile(
         "(?:\\[Lv\\d+\\]\\s*)?(?:☠\\s*)?(Packmaster Soul|Warrior Wolf|Ranger Wolf|Howling Wolf|Explosive Wolf)"
-            + "(?:\\s+[\\d.,]+[kKmMbB]?(?:/[\\d.,]+[kKmMbB]?)?❤)?");
+            + "(?: ᛤ)?(?:\\s+[\\d.,]+[kKmMbB]?(?:/[\\d.,]+[kKmMbB]?)?[❤\uE010])?");
     private static final Pattern OWNER = Pattern.compile("([a-zA-Z0-9_]{1,16})'s? SLAYER BOSS");
 
     static String plain(String text) { return ChatFormatting.stripFormatting(text).strip(); }
