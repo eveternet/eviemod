@@ -21,6 +21,7 @@ import org.slf4j.LoggerFactory;
 public final class SvenPossessionSmokeTest {
     private static int nextEntityId = 1_000_000;
     private boolean started;
+    private boolean exercised;
 
     public void start() {
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
@@ -37,7 +38,8 @@ public final class SvenPossessionSmokeTest {
                     worlds.openWorld(save, () -> client.stop());
                 else worlds.createFreshLevel(save, MinecraftServer.DEMO_SETTINGS, WorldOptions.DEMO_OPTIONS,
                     WorldPresets::createNormalWorldDimensions, title);
-            } else if (client.player != null && client.level != null && client.player.tickCount > 20) {
+            } else if (started && !exercised && client.player != null && client.level != null && client.player.tickCount > 20) {
+                exercised = true;
                 exercise(client.level, client.player.position().add(0, 8, 0));
                 LoggerFactory.getLogger("eviemod-fixture").info("EVIEMOD_SVEN_POSSESSION_OK");
                 client.stop();
