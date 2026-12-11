@@ -19,6 +19,7 @@ import org.slf4j.LoggerFactory;
 
 /** Runs the production body discovery, possession scoring and renderer target selection in an offline client world. */
 public final class SvenPossessionSmokeTest {
+    private static int nextEntityId = 1_000_000;
     private boolean started;
 
     public void start() {
@@ -100,6 +101,7 @@ public final class SvenPossessionSmokeTest {
     private static Wolf wolf(ClientLevel world, Vec3 at) {
         Wolf wolf = new Wolf(EntityTypes.WOLF, world);
         wolf.setPos(at);
+        wolf.setId(nextEntityId++);
         world.addEntity(wolf);
         return wolf;
     }
@@ -107,6 +109,7 @@ public final class SvenPossessionSmokeTest {
     private static ArmorStand stand(ClientLevel world, Vec3 at, String text) {
         var stand = new ArmorStand(world, at.x, at.y + 1, at.z);
         stand.setCustomName(Component.literal(text));
+        stand.setId(nextEntityId++);
         world.addEntity(stand);
         return stand;
     }
