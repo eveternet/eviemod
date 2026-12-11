@@ -65,6 +65,7 @@ public final class SvenPossessionSmokeTest {
         var chiefTag = stand(world, at, "[Lv356]  ☠ Warrior Wolf 8M/8M\uE010");
         var chiefOwner = stand(world, at, "Eve's SLAYER BOSS");
         boss.setInvisible(true);
+        bossTag.setCustomName(null);
         tracker.tick(range, true);
         check(tracker.target() == null && tracker.lineTarget() == bossTag, "first possession frame");
 
@@ -80,6 +81,7 @@ public final class SvenPossessionSmokeTest {
 
         world.removeEntity(bossTag.getId(), Entity.RemovalReason.DISCARDED);
         var replacement = stand(world, host, "☠ Packmaster Soul 60M/60M❤");
+        stand(world, host, "Eve's SLAYER BOSS");
         chief.setHealth(1);
         tracker.tick(range, true);
         check(tracker.target() == null && tracker.lineTarget() == replacement, "replaced boss tag and stunned host");

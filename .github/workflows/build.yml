@@ -39,6 +39,16 @@ jobs:
           set -o pipefail
           timeout 180s xvfb-run -a ./gradlew :eviemod-26.2:runClient -PuiSmokeTest -PversionSmokeTest 2>&1 | tee eviemod-26.2-smoke.log
           grep -q EVIEMOD_VERSION_SMOKE_OK eviemod-26.2-smoke.log
+      - name: Verify Wolf Slayer possession in both offline clients
+        run: |
+          set -o pipefail
+          for version in 26.2 26.3; do
+            task=:runClient
+            if [[ "$version" == 26.2 ]]; then task=:eviemod-26.2:runClient; fi
+            log="eviemod-sven-$version-smoke.log"
+            timeout 180s xvfb-run -a ./gradlew "$task" -PuiSmokeTest -PsvenSmokeTest 2>&1 | tee "$log"
+            grep -q EVIEMOD_SVEN_POSSESSION_OK "$log"
+          done
       - name: Upload main mod launch evidence
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7

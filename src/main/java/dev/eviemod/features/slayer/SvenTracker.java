@@ -60,7 +60,8 @@ final class SvenTracker {
         members.forEach((role, member) -> {
             if (role != Role.BOSS && member.wolf.getHealth() > 1) eligible.put(role, member.wolf.position());
         });
-        ArmorStand anchor = boss.hasTag(Role.BOSS) ? boss.tag : null;
+        // The verified stand can change its displayed text during possession without changing identity.
+        ArmorStand anchor = boss.tag.isRemoved() ? null : boss.tag;
         Role host = encounter.possessed(eligible, anchor == null ? boss.wolf.position() : anchor.position());
         target = host == null ? null : members.get(host).wolf;
         // The boss hologram follows its host. It can guide the line before we can outline a chief.
@@ -81,7 +82,7 @@ final class SvenTracker {
             if (role == null) continue;
             Member known = members.get(role);
             if (known != null && (role != Role.BOSS || known.hasTag(role))) continue;
-            ArmorStand owner = localOwner(tag);
+            ArmorStand owner = localOwner(tag, known);
             if (owner == null) continue;
             Wolf wolf;
             if (known != null && known.wolf.isInvisible()) {
@@ -99,19 +100,19 @@ final class SvenTracker {
         for (var entry : found.entrySet()) {
             Member member = entry.getValue();
             if (!ambiguous.contains(entry.getKey())
-                && found.values().stream().noneMatch(other -> other != member && other.wolf == member.wolf))
+                && found.values().stream().noneMatch(other -> other != member && (other.wolf == member.wolf || other.owner == member.owner)))
                 members.put(entry.getKey(), member);
         }
     }
 
-    private ArmorStand localOwner(ArmorStand tag) {
+    private ArmorStand localOwner(ArmorStand tag, Member known) {
         ArmorStand local = null;
         for (ArmorStand stand : level.getEntitiesOfClass(ArmorStand.class, tag.getBoundingBox().inflate(0.1, 1.5, 0.1),
                 ArmorStand::hasCustomName)) {
             String name = SvenEncounter.owner(label(stand));
             if (name == null) continue;
             if (!name.equals(player)) return null;
-            local = stand;
+            if (members.values().stream().noneMatch(member -> member != known && member.owner == stand)) local = stand;
         }
         return local;
     }
