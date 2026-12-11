@@ -51,19 +51,23 @@ public final class SvenPossessionSmokeTest {
             } else if (exercised && ++renderTicks == 20) {
                 Screenshot.takeScreenshot(ClientUi.mainRenderTarget(client), image -> {
                     try (image) {
-                        int left = 0, right = 0;
+                        int pixels = 0, minX = image.getWidth(), minY = image.getHeight(), maxX = 0, maxY = 0;
                         int cx = image.getWidth() / 2, cy = image.getHeight() / 2;
                         for (int y = cy / 2; y < cy + cy / 2; y++) {
                             for (int x = cx / 2; x < cx + cx / 2; x++) {
                                 int pixel = image.getPixel(x, y);
                                 if (Math.abs((pixel >> 16 & 255) - 255) > 12 || Math.abs((pixel >> 8 & 255) - 121) > 12
                                     || Math.abs((pixel & 255) - 51) > 12) continue;
-                                if (x < cx - 5) left++;
-                                if (x > cx + 5) right++;
+                                pixels++;
+                                minX = Math.min(minX, x);
+                                maxX = Math.max(maxX, x);
+                                minY = Math.min(minY, y);
+                                maxY = Math.max(maxY, y);
                             }
                         }
                         image.writeToFile(client.gameDirectory.toPath().resolve("sven-outline.png"));
-                        check(left >= 10 && right >= 10, "rendered wolf silhouette (" + left + ", " + right + " pixels)");
+                        check(pixels >= 30 && maxX - minX >= 12 && maxY - minY >= 12,
+                            "rendered wolf silhouette (" + pixels + " orange pixels)");
                         LoggerFactory.getLogger("eviemod-fixture").info("EVIEMOD_SVEN_POSSESSION_OK");
                         client.stop();
                     } catch (java.io.IOException e) {
@@ -85,6 +89,9 @@ public final class SvenPossessionSmokeTest {
         Vec3 point = at.add(0, 0, 4);
         Wolf wolf = wolf(client.level, point);
         wolf.setNoGravity(true);
+        wolf.setYRot(90);
+        wolf.setYBodyRot(90);
+        wolf.setYHeadRot(90);
         wolf.setOldPosAndRot();
         stand(client.level, point, BOSS_LABEL);
         stand(client.level, point, "Eve's SLAYER BOSS");
@@ -180,6 +187,7 @@ public final class SvenPossessionSmokeTest {
 
     private static ArmorStand stand(ClientLevel world, Vec3 at, String text) {
         var stand = new ArmorStand(world, at.x, at.y + 1, at.z);
+        stand.setInvisible(true);
         stand.setCustomName(Component.literal(text));
         stand.setId(nextEntityId++);
         world.addEntity(stand);
