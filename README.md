@@ -8,6 +8,7 @@ A client-side Fabric mod for Hypixel SkyBlock on Minecraft 26.2 and 26.3, with i
 - **SkyBlock visuals:** hide barrier effects, scale health to 10 hearts outside the Rift, and disable unintended Soul Whip and empty-air equip animations with one toggle.
 - **Garden tools:** farming mouse lock and hotkeys for plot teleport, set spawn, and Garden warp.
 - **Dungeons:** Noamm score sync and customizable Explosive Shot damage announcements, locally or in party chat.
+- **Wolf Slayer V** highlights your Packmaster Soul or the possessed Alpha Chief and draws a line to it. Enable it under Slayer.
 - **Chat commands:** warp, coordinates, invite, kick, party transfer, ping, TPS, and FPS, individually configurable for party, guild, and co-op chat.
 - **Command hotkeys:** custom key bindings for commands.
 

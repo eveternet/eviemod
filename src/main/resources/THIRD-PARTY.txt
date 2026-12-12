@@ -22,3 +22,10 @@ Fabric Language Kotlin ${fabricKotlinVersion}, unmodified.
 Source: https://github.com/FabricMC/fabric-language-kotlin
 Includes the Kotlin runtime and supporting libraries, with their original licenses
 and metadata retained in the nested JARs.
+
+The Wolf Slayer V solver includes code from CaribouStonks by Siroz555.
+License: LGPL-3.0-only. See licenses/CaribouStonks-LGPL-3.0.txt and licenses/GPL-3.0.txt.
+Upstream: https://github.com/Siroz555/CaribouStonks/tree/4dcad264da8f8ae50bc8719f4abf214a70bf6276/src/main/java/fr/siroz/cariboustonks/features/slayers/sven
+Adaptations: eviemod quest and ownership checks, Fabric callbacks, rendering, and Minecraft 26.2 packet access.
+Modified solver source: META-INF/sources/CaribouStonks/ inside this JAR.
+Full project and build instructions: https://github.com/eveternet/eviemod
