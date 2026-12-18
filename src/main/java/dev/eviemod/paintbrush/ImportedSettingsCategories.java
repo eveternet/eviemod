@@ -113,7 +113,7 @@ final class ImportedSettingsCategories {
                 "Box your boss. Blaze colors follow attunement. Wolf V uses the solver color and follows the possessed chief.", false,
                 () -> values.slayerHitboxes, value -> { values.slayerHitboxes = value; draft.choose("skyblock.slayerHitboxes"); }))
             .option(toggle("slayer/sven_solver", "Wolf Slayer V Solver",
-                "Outline your Packmaster Soul and draw a line to it. During possession, follow the Alpha Chief hosting it.", false,
+                "Show your Packmaster Soul’s hitbox and draw a line to it. During possession, follow the Alpha Chief hosting it.", false,
                 () -> values.svenSolver, value -> { values.svenSolver = value; draft.choose("skyblock.svenSolver"); }))
             .option(Option.<java.awt.Color>createBuilder().id(id("slayer/sven_color")).name(text("Solver Color"))
                 .binding(new java.awt.Color(ImportedFeatures.Skyblock.DEFAULT_SVEN_COLOR), () -> new java.awt.Color(values.svenColor),

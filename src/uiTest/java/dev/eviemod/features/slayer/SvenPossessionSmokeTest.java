@@ -29,10 +29,11 @@ public final class SvenPossessionSmokeTest {
     private static int nextEntityId = 1_000_000;
     private boolean started;
     private boolean exercised;
-    private int outlinedFrames;
+    private SvenTracker encounter;
+    private int visibleFrames;
     private int sceneTicks;
     private boolean captureRequested;
-    private static final int OUTLINE = 0xFF7933;
+    private static final int BOX_COLOR = 0xFF7933;
     private static final String BOSS_LABEL = "[Lv512] \uE071\uE078 ☠ Packmaster Soul 39.6M/60M❤";
 
     public void start() {
@@ -43,10 +44,9 @@ public final class SvenPossessionSmokeTest {
         });
         LevelExtractionEvents.END_EXTRACTION.register(context -> {
             if (!exercised || captureRequested) return;
-            var state = context.levelState();
-            if (state.shouldShowEntityOutlines && state.entityRenderStates.stream().anyMatch(entity ->
-                entity.entityType == EntityTypes.WOLF && entity.outlineColor == (0xff000000 | OUTLINE))) {
-                outlinedFrames++;
+            SvenClient.render(context, encounter, java.util.List.of());
+            if (context.levelState().entityRenderStates.stream().anyMatch(entity -> entity.entityType == EntityTypes.WOLF)) {
+                visibleFrames++;
             }
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -62,8 +62,8 @@ public final class SvenPossessionSmokeTest {
                 && ClientUi.screen(client) == null && ClientUi.overlay(client) == null) {
                 exercised = true;
                 exercise(client.level, client.player.position().add(0, 8, 0));
-                prepareOutlineScene(client);
-            } else if (exercised && !captureRequested && (++sceneTicks >= 600 || outlinedFrames >= 3)) {
+                prepareHitboxScene(client);
+            } else if (exercised && !captureRequested && (++sceneTicks >= 600 || visibleFrames >= 3)) {
                 captureRequested = true;
                 Screenshot.takeScreenshot(ClientUi.mainRenderTarget(client), image -> {
                     try (image) {
@@ -81,9 +81,9 @@ public final class SvenPossessionSmokeTest {
                                 maxY = Math.max(maxY, y);
                             }
                         }
-                        image.writeToFile(client.gameDirectory.toPath().resolve("sven-outline.png"));
-                        check(outlinedFrames >= 3 && pixels >= 30 && maxX - minX >= 12 && maxY - minY >= 12,
-                            "rendered wolf silhouette (" + outlinedFrames + " outlined frames, " + pixels + " orange pixels)");
+                        image.writeToFile(client.gameDirectory.toPath().resolve("sven-hitbox.png"));
+                        check(visibleFrames >= 3 && pixels >= 30 && maxX - minX >= 12 && maxY - minY >= 12,
+                            "rendered wolf hitbox (" + visibleFrames + " visible frames, " + pixels + " orange pixels)");
                         LoggerFactory.getLogger("eviemod-fixture").info("EVIEMOD_SVEN_POSSESSION_OK");
                         client.stop();
                     } catch (java.io.IOException e) {
@@ -94,7 +94,7 @@ public final class SvenPossessionSmokeTest {
         });
     }
 
-    private static void prepareOutlineScene(Minecraft client) {
+    private void prepareHitboxScene(Minecraft client) {
         Vec3 at = client.player.position().add(0, 50, 0);
         Wolf camera = wolf(client.level, at);
         camera.setNoGravity(true);
@@ -115,21 +115,12 @@ public final class SvenPossessionSmokeTest {
         tracker.tick(wolf.getBoundingBox(), true);
         check(tracker.target() == wolf, "decorated boss selected for rendering");
 
-        // Install the offline encounter only in this fixture process. The production server gate stays intact.
-        try {
-            var field = SvenClient.class.getDeclaredField("fight");
-            field.setAccessible(true);
-            field.set(null, tracker);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(e);
-        }
+        encounter = tracker;
         var settings = EviemodSettings.features().skyblock;
         settings.svenSolver = true;
-        settings.svenColor = OUTLINE;
-        var dispatcher = client.getEntityRenderDispatcher();
-        var state = dispatcher.extractEntity(wolf, 1);
-        check(state.appearsGlowing() && state.outlineColor == (0xff000000 | OUTLINE), "wolf renderer outline");
-        check(dispatcher.extractEntity(camera, 1).outlineColor != state.outlineColor, "unrelated wolf renderer");
+        settings.slayerHitboxes = false;
+        settings.svenColor = BOX_COLOR;
+        check(!client.getEntityRenderDispatcher().extractEntity(wolf, 1).appearsGlowing(), "no wolf silhouette");
     }
 
     private static void exerciseInferno(ClientLevel world, Vec3 at) {
