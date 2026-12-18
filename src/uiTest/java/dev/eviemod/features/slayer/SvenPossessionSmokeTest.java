@@ -16,6 +16,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Blaze;
+import net.minecraft.gizmos.Gizmos;
+import net.minecraft.gizmos.SimpleGizmoCollector;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.Vec3;
@@ -129,7 +132,35 @@ public final class SvenPossessionSmokeTest {
         check(dispatcher.extractEntity(camera, 1).outlineColor != state.outlineColor, "unrelated wolf renderer");
     }
 
+    private static void exerciseInferno(ClientLevel world, Vec3 at) {
+        var blaze = new Blaze(EntityTypes.BLAZE, world);
+        blaze.setId(nextEntityId++);
+        blaze.setPos(at);
+        world.addEntity(blaze);
+        stand(world, at, "☠ Inferno Demonlord 10M❤");
+        var timer = stand(world, at, "ASHEN 02:10");
+        var range = blaze.getBoundingBox();
+        check(SlayerHitboxes.scan(world, range, "Eve", SlayerQuest.INFERNO).isEmpty(), "unowned Blaze");
+        stand(world, at, "Eve's SLAYER BOSS");
+        var boxes = SlayerHitboxes.scan(world, range, "Eve", SlayerQuest.INFERNO);
+        check(boxes.size() == 1 && boxes.getFirst().body() == blaze, "owned Blaze");
+        var collector = new SimpleGizmoCollector();
+        try (var ignored = Gizmos.withCollector(collector)) {
+            boxes.getFirst().draw(1);
+            check(collector.drainGizmos().size() == 1, "Ashen hitbox");
+            timer.setCustomName(Component.literal("02:09"));
+            boxes.getFirst().draw(1);
+            check(collector.drainGizmos().isEmpty(), "missing attunement");
+            timer.setCustomName(Component.literal("AURIC 02:08"));
+            boxes.getFirst().draw(1);
+            check(collector.drainGizmos().size() == 1, "Auric hitbox");
+        }
+        stand(world, at, "Other's SLAYER BOSS");
+        check(SlayerHitboxes.scan(world, range, "Eve", SlayerQuest.INFERNO).isEmpty(), "conflicting owners");
+    }
+
     private static void exercise(ClientLevel world, Vec3 at) {
+        exerciseInferno(world, at.add(0, 8, 0));
         var tracker = new SvenTracker(world, "Eve");
         Wolf boss = wolf(world, at);
         var range = boss.getBoundingBox();
