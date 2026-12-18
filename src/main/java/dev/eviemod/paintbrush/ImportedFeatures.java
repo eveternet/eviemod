@@ -35,6 +35,7 @@ public final class ImportedFeatures {
     public static final class SoulWhip { public boolean enabled = false; }
     public static final class Skyblock {
         public static final int DEFAULT_SVEN_COLOR = 0x00FF00;
+        public boolean slayerHitboxes = false;
         public boolean svenSolver = false;
         public int svenColor = DEFAULT_SVEN_COLOR;
         public boolean noammScoreSync = false;

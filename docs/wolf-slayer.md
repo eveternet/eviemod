@@ -15,3 +15,9 @@ A nearby local owner stand is required when binding a boss or chief. A conflicti
 The visible boss is the target. During possession the solver scores chiefs using horizontal proximity to the boss name tag and nearby two-SOUL packets. Stunned and removed chiefs are ineligible. Evidence decays each tick. Upstream keeps the current host until it becomes ineligible or a stronger candidate clears the switch margin. The line follows the verified boss tag while waiting for an initial host.
 
 Run either target’s `runClient` with `-PuiSmokeTest -PsvenSmokeTest` for the offline encounter and silhouette check. The fixture checks a decorated label, possession and recovery in a Minecraft world, extracts the wolf render state and checks the color and extent of the orange silhouette in a captured frame. Live modpack rendering is a separate check.
+
+## Slayer Boss Hitboxes
+
+The separate Slayer toggle draws an outline and translucent fill around the interpolated entity bounds. Wolf V shares the solver target and color even when the silhouette and line are off. While the host is unknown there is no box.
+
+The behavior reference is [NoFrills BossHighlight](https://github.com/WhatYouThing/NoFrills/blob/c1923c82244b09557aed3e3764297d9a8190a627/src/main/java/nofrills/features/slayer/BossHighlight.java) and its [Slayer labels](https://github.com/WhatYouThing/NoFrills/blob/c1923c82244b09557aed3e3764297d9a8190a627/src/main/java/nofrills/misc/SlayerUtil.java). This implementation uses eviemod’s own discovery and Minecraft gizmos. For other quests, every five ticks it checks for a local owner, one timer and one matching body under each boss name. Bloodfiend assumes a version 2 NPC UUID. Inferno adds need their own ownership plate and timer. Missing or overlapping labels can suppress a highlight. The timer prefix determines the color each frame (Ashen black, Spirit white, Auric yellow, Crystal cyan). Other bosses use cyan.

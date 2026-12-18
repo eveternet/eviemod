@@ -165,7 +165,7 @@ final class ImportedFeatureMigration {
         }
         if (features.has("skyblock")) {
             var skyblock = object(features.get("skyblock"), "skyblock");
-            booleans(skyblock, "noBarrierEffects", "maxTenHearts", "commandHotkeysEnabled", "noammScoreSync", "svenSolver");
+            booleans(skyblock, "noBarrierEffects", "maxTenHearts", "commandHotkeysEnabled", "noammScoreSync", "svenSolver", "slayerHitboxes");
             if (skyblock.has("svenColor")) {
                 integer(skyblock.get("svenColor"), "skyblock.svenColor");
                 number(skyblock.get("svenColor"), "skyblock.svenColor", 0, 0xFFFFFF);
