@@ -6,7 +6,6 @@
     "ClientPacketListenerMixin",
     "GuiMixin",
     "CellsAlignmentTitleMixin",
-    "EntityRendererMixin",
     "WorldBorderMixin"
   ],
   "injectors": {

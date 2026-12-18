@@ -54,7 +54,7 @@ final class SvenTracker {
     }
 
     private void tryBindBoss(ArmorStand tag) {
-        if (bossTag != null || !SvenEncounter.bossName(label(tag)) || !owned(tag)) return;
+        if (bossTag != null || !SvenEncounter.bossName(label(tag)) || !owned(level, player, tag)) return;
         if (boss == null) {
             List<Wolf> wolves = level.getEntitiesOfClass(Wolf.class, tag.getBoundingBox().inflate(0, 1.5, 0),
                 wolf -> wolf.isAlive() && !wolf.isBaby() && !solver.tracks(wolf));
@@ -69,10 +69,10 @@ final class SvenTracker {
 
     private void observeChief(ArmorStand tag) {
         ChiefType type = ChiefType.fromName(SvenEncounter.plain(label(tag)));
-        if (type != null && owned(tag)) solver.observeChief(level, tag, type, boss);
+        if (type != null && owned(level, player, tag)) solver.observeChief(level, tag, type, boss);
     }
 
-    private boolean owned(ArmorStand tag) {
+    static boolean owned(ClientLevel level, String player, ArmorStand tag) {
         boolean local = false;
         for (var stand : level.getEntitiesOfClass(ArmorStand.class, tag.getBoundingBox().inflate(0.1, 1.5, 0.1),
                 ArmorStand::hasCustomName)) {
@@ -86,7 +86,7 @@ final class SvenTracker {
 
     void soulParticle(double x, double y, double z) { solver.soulParticle(x, y, z); }
 
-    private static String label(ArmorStand stand) {
+    static String label(ArmorStand stand) {
         var name = stand.getCustomName();
         return name == null ? "" : name.getString();
     }
