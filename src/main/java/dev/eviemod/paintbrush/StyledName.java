@@ -77,7 +77,8 @@ public record StyledName(String text, Integer start, Integer end, boolean bold, 
     public JsonObject toJson() {
         JsonObject json = new JsonObject();
         json.addProperty("text", text);
-        if (preset != null) json.addProperty("preset", preset.serialize());
+        // Earlier clients reject non-hex starts and disable writes instead of dropping unknown fields.
+        if (preset != null) json.addProperty("start", preset.serialize());
         if (start != null) json.addProperty("start", ColorOverrides.format(start));
         if (end != null) json.addProperty("end", ColorOverrides.format(end));
         json.addProperty("bold", bold); json.addProperty("italic", italic);
@@ -101,17 +102,18 @@ public record StyledName(String text, Integer start, Integer end, boolean bold, 
                 segments.add(fromJson(part.getAsJsonObject()));
             }
         }
-        return new StyledName(json.get("text").getAsString(), color(json, "start"), color(json, "end"),
-            flag(json, "bold"), flag(json, "italic"), flag(json, "obfuscated"), flag(json, "underlined"), flag(json, "strikethrough"), segments, preset(json));
+        TextColor preset = preset(json);
+        Integer start = preset == null ? color(json, "start") : null;
+        return new StyledName(json.get("text").getAsString(), start, color(json, "end"),
+            flag(json, "bold"), flag(json, "italic"), flag(json, "obfuscated"), flag(json, "underlined"), flag(json, "strikethrough"), segments, preset);
     }
 
     private static TextColor preset(JsonObject json) {
-        if (!json.has("preset")) return null;
-        var value = json.get("preset");
-        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isString())
-            for (var color : NamePalette.COLORS)
-                if (color.serialize().equals(value.getAsString())) return color;
-        throw new IllegalArgumentException("Invalid name preset");
+        var value = json.get("start");
+        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) return null;
+        for (var color : NamePalette.COLORS)
+            if (color.serialize().equals(value.getAsString())) return color;
+        return null;
     }
 
     private static void validateSegmentText(String text) {
