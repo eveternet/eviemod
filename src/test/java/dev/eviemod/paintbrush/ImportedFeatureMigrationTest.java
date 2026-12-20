@@ -58,6 +58,24 @@ class ImportedFeatureMigrationTest {
         assertFalse(store.values().features.skyblock.maxTenHearts); assertEquals(24, store.values().features.garden.teleportPlot);
         assertTrue(store.values().migrations.skyblock); assertTrue(store.values().migrations.garden);
     }
+    @Test void skyblockImportPreservesChoicesFromNewerClients() throws Exception {
+        Files.createDirectories(target().getParent());
+        Files.writeString(target(), """
+            {"features":{"skyblock":{"slayerHitboxes":true,"futureSetting":true,"maxTenHearts":false}}}
+            """);
+        legacy("""
+            {"noBarrierEffects":true,"maxTenHearts":true}
+            """);
+        ImportedFeatureMigration.run(store(), config);
+        var reloaded = store();
+        var settings = reloaded.values().features.skyblock;
+        assertTrue(reloaded.values().migrations.skyblock);
+        assertTrue(settings.noBarrierEffects);
+        assertFalse(settings.maxTenHearts);
+        assertTrue(settings.slayerHitboxes);
+        assertTrue(reloaded.present().getAsJsonObject("features").getAsJsonObject("skyblock").get("futureSetting").getAsBoolean());
+    }
+
     @Test void twoGroupsMigrateWithoutMarkingTheThird() throws Exception {
         legacy("{\"noBarrierEffects\":false,\"garden\":{\"mouseLock\":true}}");
         var store = store(); ImportedFeatureMigration.run(store, config);
