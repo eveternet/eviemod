@@ -83,6 +83,7 @@ public final class PaintBrushClient implements ClientModInitializer {
     }
 
     @Override public void onInitializeClient() {
+        NamePalette.register();
         EviemodSettings.load();
         dev.eviemod.features.skyblock.ImportedFeatureClient.initialize();
         SkyBlockSession.init();
