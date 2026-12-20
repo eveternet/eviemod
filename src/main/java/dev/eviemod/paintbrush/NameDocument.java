@@ -2,6 +2,7 @@ package dev.eviemod.paintbrush;
 
 import java.util.*;
 import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 
 /** Editing state indexed by Unicode code point; widget selections arrive as UTF-16 offsets. */
 public final class NameDocument {
@@ -50,6 +51,17 @@ public final class NameDocument {
     private static boolean flag(Style s, int f) {
         return switch (f) { case 0 -> s.isBold(); case 1 -> s.isItalic(); case 2 -> s.isObfuscated(); case 3 -> s.isUnderlined(); default -> s.isStrikethrough(); };
     }
+    public void preset(int a, int b, TextColor color) {
+        var r = range(a, b);
+        for (int i = r[0]; i < r[1]; i++)
+            styles.set(i, withoutColor(styles.get(i)).withColor(color));
+    }
+
+    // Style.withColor can retain the previous colour when named and RGB values match.
+    private static Style withoutColor(Style style) {
+        return style.withColor((TextColor) null);
+    }
+
     public void color(int a, int b, int start, Integer end) {
         var r = range(a, b);
         for (int i = r[0]; i < r[1]; i++) {
@@ -59,21 +71,29 @@ public final class NameDocument {
                 int from = start >> shift & 255, to = (end == null ? start : end) >> shift & 255;
                 rgb |= (int) Math.round(from + (to - from) * t) << shift;
             }
-            styles.set(i, styles.get(i).withColor(rgb));
+            styles.set(i, withoutColor(styles.get(i)).withColor(rgb));
         }
     }
+    private String colorKey(int index) {
+        var color = styles.get(index).getColor();
+        return color == null ? null : color.serialize();
+    }
+
     public StyledName styled() {
         if (text.isBlank()) return null;
         var segments = new ArrayList<StyledName>();
         int[] points = text.codePoints().toArray();
         for (int first = 0; first < points.length;) {
             int last = first + 1;
-            while (last < points.length && styles.get(first).equals(styles.get(last))) last++;
+            while (last < points.length && styles.get(first).equals(styles.get(last))
+                    && Objects.equals(colorKey(first), colorKey(last))) last++;
             Style s = styles.get(first);
-            segments.add(new StyledName(new String(points, first, last - first), s.getColor() == null ? null : s.getColor().getValue(), null,
-                s.isBold(), s.isItalic(), s.isObfuscated(), s.isUnderlined(), s.isStrikethrough()));
+            var color = s.getColor();
+            boolean rgb = color != null && color.serialize().startsWith("#");
+            segments.add(new StyledName(new String(points, first, last - first), rgb ? color.getValue() : null, null,
+                s.isBold(), s.isItalic(), s.isObfuscated(), s.isUnderlined(), s.isStrikethrough(), List.of(), rgb ? null : color));
             first = last;
         }
-        return new StyledName(text, null, null, false, false, false, false, false, segments);
+        return new StyledName(text, null, null, false, false, false, false, false, segments, null);
     }
 }

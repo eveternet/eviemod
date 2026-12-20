@@ -35,7 +35,7 @@ public final class NameOverrides {
     public Component resolve(ItemStack stack, Component original) {
         if (overrides.isEmpty()) return original;
         StyledName custom = getStyle(SkyBlockUuid.read(stack));
-        return custom == null ? original : custom.render(original.getStyle());
+        return custom == null ? original : custom.renderOver(original);
     }
 
     public synchronized void load() throws IOException {
