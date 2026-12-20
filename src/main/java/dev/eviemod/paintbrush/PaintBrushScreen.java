@@ -12,7 +12,6 @@ import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -35,6 +34,7 @@ public final class PaintBrushScreen extends CompactScreen {
     private String shownSkin = "";
     private ImportedTextures.Prepared pendingTexture;
     private final List<EditorButton> styleButtons = new ArrayList<>();
+    private final List<EditorButton> swatches = new ArrayList<>();
     private EditorButton colorSelection, dyeTab;
     private final Map<Identifier, Boolean> dyeModels = new HashMap<>();
     private int anchor, cursor;
@@ -65,7 +65,7 @@ public final class PaintBrushScreen extends CompactScreen {
     /** Builds the editor controls, including the searchable helmet texture catalog. */
     @Override protected void init() {
         updateViewport();
-        clearWidgets(); styleButtons.clear(); nameBox = null; modelField = null; variantField = null; colorSelection = null; dyeTab = null;
+        clearWidgets(); swatches.clear(); styleButtons.clear(); nameBox = null; modelField = null; variantField = null; colorSelection = null; dyeTab = null;
         w = 440; h = 260; x = (viewWidth - w) / 2; y = (viewHeight - h) / 2;
         left = x + HORIZONTAL_INSET; contentWidth = w - 2 * HORIZONTAL_INSET;
         button("Done", x + w - 62, y + 8, 50, this::onClose);
@@ -131,7 +131,7 @@ public final class PaintBrushScreen extends CompactScreen {
             for (int i = 0; i < NamePalette.COLORS.size(); i++) {
                 var preset = NamePalette.COLORS.get(i);
                 var swatch = button("", left + 72 + i * 21, body + 50, 20, () -> applyPreset(preset));
-                swatch.setMessage(Component.literal("■").withStyle(Style.EMPTY.withColor(NamePalette.resolve(preset))));
+                swatches.add(swatch);
                 swatch.setTooltip(Tooltip.create(Component.literal(preset.serialize().replace('_', ' '))));
                 styleButtons.add(swatch);
             }
@@ -372,6 +372,12 @@ public final class PaintBrushScreen extends CompactScreen {
             if (tab == 0 && pendingTexture != null) g.text(font, "Looks animated — choose its .mcmeta file", left, y + 114, 0xffcccccc);
             if (tab == 0 && pendingTexture == null && ImportedTextures.isImported(Identifier.tryParse(draft.model)))
                 g.text(font, "Uses a custom model", left, y + 114, 0xffcccccc);
+        }
+        for (int i = 0; i < swatches.size(); i++) {
+            var swatch = swatches.get(i);
+            var color = NamePalette.resolve(NamePalette.COLORS.get(i));
+            if (swatch.getMessage().getStyle().getColor() != color)
+                swatch.setMessage(Component.literal("■").withStyle(style -> style.withColor(color)));
         }
         renderWidgets(g, mx, my, delta);
         if (modelField != null) modelField.drawSuggestions(g);

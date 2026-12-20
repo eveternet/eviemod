@@ -88,13 +88,16 @@ class NameDocumentTest {
             doc.preset(0, 2, color);
             doc.color(1, 2, color.getValue(), null);
             var saved = doc.styled().toJson();
+            String token = saved.getAsJsonArray("segments").get(0).getAsJsonObject().get("start").getAsString();
+            assertEquals(color.serialize(), token);
+            assertNull(ColorOverrides.parseHex(token), "Older clients must reject the unsupported colour");
             var loaded = new NameDocument(StyledName.fromJson(saved));
             assertSame(color, loaded.styled().segments().getFirst().preset());
             assertEquals(color.getValue(), loaded.styled().segments().getLast().start());
             assertEquals(saved, loaded.styled().toJson());
         }
         var invalid = StyledName.plain("X").toJson();
-        invalid.addProperty("preset", "unknown");
+        invalid.addProperty("start", "unknown");
         assertThrows(IllegalArgumentException.class, () -> StyledName.fromJson(invalid));
     }
 
