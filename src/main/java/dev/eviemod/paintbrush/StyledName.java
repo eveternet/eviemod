@@ -3,12 +3,15 @@ package dev.eviemod.paintbrush;
 import com.google.gson.JsonObject;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 
-/** A literal name with optional RGB endpoints; never parses commands or click events. */
+/** A literal name with an inherited colour, vanilla preset or RGB endpoints; never parses commands or click events. */
 public record StyledName(String text, Integer start, Integer end, boolean bold, boolean italic,
-                         boolean obfuscated, boolean underlined, boolean strikethrough, java.util.List<StyledName> segments) {
+                         boolean obfuscated, boolean underlined, boolean strikethrough, java.util.List<StyledName> segments, TextColor preset) {
     public StyledName {
         validateSegmentText(text);
+        if (preset != null && (start != null || !segments.isEmpty() || NamePalette.COLORS.stream().noneMatch(color -> color == preset)))
+            throw new IllegalArgumentException("Invalid name preset");
         segments = java.util.List.copyOf(segments);
         if (!segments.isEmpty() && (segments.stream().anyMatch(n -> !n.segments().isEmpty())
                 || !segments.stream().map(StyledName::text).collect(java.util.stream.Collectors.joining()).equals(text)))
@@ -20,7 +23,7 @@ public record StyledName(String text, Integer start, Integer end, boolean bold, 
 
     public StyledName(String text, Integer start, Integer end, boolean bold, boolean italic,
                       boolean obfuscated, boolean underlined, boolean strikethrough) {
-        this(text, start, end, bold, italic, obfuscated, underlined, strikethrough, java.util.List.of());
+        this(text, start, end, bold, italic, obfuscated, underlined, strikethrough, java.util.List.of(), null);
     }
 
     public static StyledName plain(String text) {
@@ -28,15 +31,29 @@ public record StyledName(String text, Integer start, Integer end, boolean bold, 
         return new StyledName(text, null, null, false, false, false, false, false);
     }
 
+    public Component renderOver(Component original) {
+        // SkyBlock names can wrap the actual coloured label in an empty component.
+        Style base = original.<Style>visit((style, value) ->
+            value.isBlank() || style.getColor() == null ? java.util.Optional.empty() : java.util.Optional.of(style),
+            Style.EMPTY).orElse(original.getStyle());
+        return render(base, true);
+    }
+
+    // Editing must retain the vanilla identity even when a pack changes its display colour.
     public Component render(Style original) {
+        return render(original, false);
+    }
+
+    private Component render(Style original, boolean usePack) {
         if (!segments.isEmpty()) {
             var result = Component.empty();
-            segments.forEach(part -> result.append(part.render(original)));
+            segments.forEach(part -> result.append(part.render(original, usePack)));
             return result;
         }
-        Style style = Style.EMPTY.withColor(original.getColor()).withBold(bold).withItalic(italic)
+        Style style = Style.EMPTY.withBold(bold).withItalic(italic)
             .withObfuscated(obfuscated).withUnderlined(underlined).withStrikethrough(strikethrough);
-        if (start == null) return Component.literal(text).withStyle(style);
+        if (preset != null) return Component.literal(text).withStyle(style.withColor(usePack ? NamePalette.resolve(preset) : preset));
+        if (start == null) return Component.literal(text).withStyle(style.withColor(original.getColor()));
         if (end == null) return Component.literal(text).withStyle(style.withColor(start));
         int[] points = text.codePoints().toArray();
         var result = Component.empty();
@@ -60,6 +77,8 @@ public record StyledName(String text, Integer start, Integer end, boolean bold, 
     public JsonObject toJson() {
         JsonObject json = new JsonObject();
         json.addProperty("text", text);
+        // Earlier clients reject non-hex starts and disable writes instead of dropping unknown fields.
+        if (preset != null) json.addProperty("start", preset.serialize());
         if (start != null) json.addProperty("start", ColorOverrides.format(start));
         if (end != null) json.addProperty("end", ColorOverrides.format(end));
         json.addProperty("bold", bold); json.addProperty("italic", italic);
@@ -83,8 +102,18 @@ public record StyledName(String text, Integer start, Integer end, boolean bold, 
                 segments.add(fromJson(part.getAsJsonObject()));
             }
         }
-        return new StyledName(json.get("text").getAsString(), color(json, "start"), color(json, "end"),
-            flag(json, "bold"), flag(json, "italic"), flag(json, "obfuscated"), flag(json, "underlined"), flag(json, "strikethrough"), segments);
+        TextColor preset = preset(json);
+        Integer start = preset == null ? color(json, "start") : null;
+        return new StyledName(json.get("text").getAsString(), start, color(json, "end"),
+            flag(json, "bold"), flag(json, "italic"), flag(json, "obfuscated"), flag(json, "underlined"), flag(json, "strikethrough"), segments, preset);
+    }
+
+    private static TextColor preset(JsonObject json) {
+        var value = json.get("start");
+        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) return null;
+        for (var color : NamePalette.COLORS)
+            if (color.serialize().equals(value.getAsString())) return color;
+        return null;
     }
 
     private static void validateSegmentText(String text) {

@@ -95,7 +95,12 @@ class ModSettings {
         var prior = GSON.toJsonTree(values).getAsJsonObject();
         var explicit = present.has("features") ? present.getAsJsonObject("features") : new com.google.gson.JsonObject();
         var sparse = ImportedFeatureMigration.changed(explicit, prior.getAsJsonObject("features"), json.getAsJsonObject("features"));
-        if (importedGroup != null) sparse.add(importedGroup, json.getAsJsonObject("features").get(importedGroup).deepCopy());
+        if (importedGroup != null) {
+            // Commit all imported defaults while retaining saved fields unknown to this version.
+            var imported = json.getAsJsonObject("features").getAsJsonObject(importedGroup);
+            var saved = sparse.getAsJsonObject(importedGroup);
+            sparse.add(importedGroup, saved == null ? imported.deepCopy() : ImportedFeatureMigration.mergeMissing(imported, saved));
+        }
         for (String choice : next.featureChoices) {
             String[] parts = choice.split("\\.");
             var source = json.getAsJsonObject("features"); var destination = sparse;

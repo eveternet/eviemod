@@ -14,6 +14,10 @@ jar {
     archiveClassifier = "mc${minecraftVersion}"
     // Repacking the bundled dependencies costs more than restoring this reproducible JAR.
     outputs.cacheIf { true }
+    from(rootProject.file('src/main/java/dev/eviemod/features/slayer')) {
+        include 'AlphaChief.java', 'ChiefType.java', 'SvenBossFeature.java', 'SvenTracker.java'
+        into 'META-INF/sources/CaribouStonks/dev/eviemod/features/slayer'
+    }
 }
 
 repositories {
@@ -74,6 +78,7 @@ if (providers.gradleProperty('uiSmokeTest').isPresent()) {
         if (providers.gradleProperty('packCapture').isPresent()) jvmArgs '-Deviemod.packCapture=true'
         if (providers.gradleProperty('mergedCapture').isPresent()) jvmArgs '-Deviemod.mergedCapture=true'
         if (providers.gradleProperty('scoreSyncSmoke').isPresent()) jvmArgs '-Deviemod.scoreSyncSmoke=true'
+        if (providers.gradleProperty('svenSmokeTest').isPresent()) jvmArgs '-Deviemod.svenSmokeTest=true'
         if (providers.gradleProperty('versionSmokeTest').isPresent()) jvmArgs '-Deviemod.versionSmokeTest=true'
         dependsOn tasks.named('uiTestClasses')
         classpath += sourceSets.uiTest.runtimeClasspath
@@ -85,6 +90,10 @@ if (providers.gradleProperty('mergedCapture').isPresent()) {
 }
 if (providers.gradleProperty('scoreSyncSmoke').isPresent()) {
     loom.runs.client.runDir = 'run/score-sync-fixture'
+}
+
+if (providers.gradleProperty('svenSmokeTest').isPresent()) {
+    loom.runs.client.runDir = 'run/sven-fixture'
 }
 
 // Run on demand, outside the test suite, with the selected target's Minecraft classes.

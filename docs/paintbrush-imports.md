@@ -31,3 +31,11 @@ Autocomplete starts closed, stays closed on blank queries, and closes on accepta
 Selecting a catalog skin downloads only its texture from `https://textures.minecraft.net/texture/<hash>`, with bounded size, timeouts, and no redirects. Imported user PNGs are never uploaded. Animated Hypixel skins use the static catalog preview texture; server animation timelines are not reproduced. Previously downloaded selections remain usable offline.
 
 Local checks cover config validation, generated definitions, animation metadata validation and hashing, custom-texture armor exclusion and standard armor replacements, head texture paths, size limits, source-file deletion, and component immutability. Run `./gradlew runClient -PuiSmokeTest -PtextureCapture` for the development fixture. It exercises animated file-drop import, sprite stitching, merged Model UI, custom-texture armor exclusion and standard armor replacements, reload-free catalog downloads and variant selections, worn armor-stand rendering, per-UUID isolation, saved labels, persistence, reset and invalid-file recovery. Its screenshots are saved under `run/screenshots/paintbrush-*.png`. These checks are separate from live Hypixel and other-mod/resource-pack compatibility testing.
+
+## Name colours
+
+Uncoloured text follows the first nonblank coloured span of the original hover name, falling back to its root style. This handles empty wrappers around SkyBlock names. For multicolour names the first coloured span supplies one default for the replacement. Select text and choose **Default** to remove just its colour override.
+
+The 16 swatches store Minecraft colour names. Paint Brush reads the active pack's `assets/minecraft/optifine/color.properties` on client resource reload. For example, `text.code.5=BB55FF` changes the dark purple preset. Codes 0–15 correspond to vanilla 0–f. Missing or invalid entries use vanilla colours. This support applies only to selected Paint Brush presets. Inherited colours, explicit hex colours and gradients keep their original values.
+
+A preset stores its vanilla name in the existing `start` field. Versions that require hex there will refuse to load or edit the names file while it contains presets. This protects the file from losing preset choices on downgrade. Switch presets to Default or hex before downgrading if the older client needs to edit names.

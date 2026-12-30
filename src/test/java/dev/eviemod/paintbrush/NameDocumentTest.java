@@ -3,6 +3,8 @@ package dev.eviemod.paintbrush;
 import java.nio.file.Path;
 import java.util.*;
 import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
@@ -61,5 +63,49 @@ class NameDocumentTest {
         var doc = new NameDocument(old); doc.toggle(1, 2, 0);
         assertTrue(styles(doc).get(0).isBold()); assertFalse(styles(doc).get(1).isBold());
         assertEquals(0x800080, styles(doc).get(1).getColor().getValue());
+    }
+
+    @Test void defaultFollowsNestedItemColourAndRestoresOnlyTheSelection() {
+        var original = Component.empty().append(" ").append(Component.literal("Epic").withStyle(Style.EMPTY.withColor(TextColor.DARK_PURPLE)));
+        var doc = new NameDocument(null);
+        doc.edit("A😀B");
+        doc.toggle(0, 4, 0);
+        assertSame(TextColor.DARK_PURPLE, doc.styled().renderOver(original).getSiblings().getFirst().getStyle().getColor());
+        doc.preset(0, 4, TextColor.RED);
+        doc.preset(3, 1, null);
+        var parts = doc.styled().renderOver(original).getSiblings();
+        assertSame(TextColor.RED, parts.getFirst().getStyle().getColor());
+        assertSame(TextColor.DARK_PURPLE, parts.get(1).getStyle().getColor());
+        assertTrue(parts.get(1).getStyle().isBold());
+        assertSame(TextColor.RED, parts.getLast().getStyle().getColor());
+        assertNull(doc.styled().renderOver(Component.literal("Plain")).getSiblings().get(1).getStyle().getColor());
+    }
+
+    @Test void vanillaAndEqualHexStayDistinctAcrossEditsAndReloads() {
+        for (var color : NamePalette.COLORS) {
+            var doc = new NameDocument(StyledName.plain("AB"));
+            doc.color(0, 2, color.getValue(), null);
+            doc.preset(0, 2, color);
+            doc.color(1, 2, color.getValue(), null);
+            var saved = doc.styled().toJson();
+            String token = saved.getAsJsonArray("segments").get(0).getAsJsonObject().get("start").getAsString();
+            assertEquals(color.serialize(), token);
+            assertNull(ColorOverrides.parseHex(token), "Older clients must reject the unsupported colour");
+            var loaded = new NameDocument(StyledName.fromJson(saved));
+            assertSame(color, loaded.styled().segments().getFirst().preset());
+            assertEquals(color.getValue(), loaded.styled().segments().getLast().start());
+            assertEquals(saved, loaded.styled().toJson());
+        }
+        var invalid = StyledName.plain("X").toJson();
+        invalid.addProperty("start", "unknown");
+        assertThrows(IllegalArgumentException.class, () -> StyledName.fromJson(invalid));
+    }
+
+    @Test void packOverridesOnlyValidVanillaCodes() {
+        var pack = new Properties();
+        pack.setProperty("text.code.5", "ef44cc");
+        pack.setProperty("text.code.6", "bad");
+        pack.setProperty("text.code.16", "000000");
+        assertEquals(Map.of("dark_purple", TextColor.fromRgb(0xef44cc)), NamePalette.parse(pack));
     }
 }

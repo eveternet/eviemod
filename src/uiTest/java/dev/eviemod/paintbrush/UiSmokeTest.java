@@ -19,6 +19,7 @@ public final class UiSmokeTest implements ClientModInitializer {
     private boolean opened;
     private int captureTicks;
     @Override public void onInitializeClient() {
+        if (Boolean.getBoolean("eviemod.svenSmokeTest")) { new dev.eviemod.features.slayer.SvenPossessionSmokeTest().start(); return; }
         if (Boolean.getBoolean("eviemod.versionSmokeTest")) { new VersionSmokeTest().start(); return; }
         if (Boolean.getBoolean("eviemod.scoreSyncSmoke")) { new NoammAbsenceSmokeTest().start(); return; }
         if (Boolean.getBoolean("eviemod.mergedCapture")) { new MergedFeaturesSmokeTest().start(); return; }

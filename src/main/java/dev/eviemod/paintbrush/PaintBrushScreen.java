@@ -6,6 +6,8 @@ import dev.eviemod.compat.ClientUi;
 import java.util.*;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.component.DataComponents;
@@ -32,6 +34,7 @@ public final class PaintBrushScreen extends CompactScreen {
     private String shownSkin = "";
     private ImportedTextures.Prepared pendingTexture;
     private final List<EditorButton> styleButtons = new ArrayList<>();
+    private final List<EditorButton> swatches = new ArrayList<>();
     private EditorButton colorSelection, dyeTab;
     private final Map<Identifier, Boolean> dyeModels = new HashMap<>();
     private int anchor, cursor;
@@ -62,7 +65,7 @@ public final class PaintBrushScreen extends CompactScreen {
     /** Builds the editor controls, including the searchable helmet texture catalog. */
     @Override protected void init() {
         updateViewport();
-        clearWidgets(); styleButtons.clear(); nameBox = null; modelField = null; variantField = null; colorSelection = null; dyeTab = null;
+        clearWidgets(); swatches.clear(); styleButtons.clear(); nameBox = null; modelField = null; variantField = null; colorSelection = null; dyeTab = null;
         w = 440; h = 260; x = (viewWidth - w) / 2; y = (viewHeight - h) / 2;
         left = x + HORIZONTAL_INSET; contentWidth = w - 2 * HORIZONTAL_INSET;
         button("Done", x + w - 62, y + 8, 50, this::onClose);
@@ -124,9 +127,17 @@ public final class PaintBrushScreen extends CompactScreen {
                 }, () -> draft.name.enabled(anchor, cursor, flag)));
                 styleButtons.add(b);
             }
-            field("Start color", left, body + 62, 108, draft.start, 7, value -> draft.start = value);
-            field("End color (optional)", left + 114, body + 62, 134, draft.end, 7, value -> draft.end = value);
-            colorSelection = button("Apply color", left + 254, body + 62, contentWidth - 254, () -> {
+            styleButtons.add(button("Default", left, body + 50, 70, () -> applyPreset(null)));
+            for (int i = 0; i < NamePalette.COLORS.size(); i++) {
+                var preset = NamePalette.COLORS.get(i);
+                var swatch = button("", left + 72 + i * 21, body + 50, 20, () -> applyPreset(preset));
+                swatches.add(swatch);
+                swatch.setTooltip(Tooltip.create(Component.literal(preset.serialize().replace('_', ' '))));
+                styleButtons.add(swatch);
+            }
+            field("Start color", left, body + 74, 108, draft.start, 7, value -> draft.start = value);
+            field("End color (optional)", left + 114, body + 74, 134, draft.end, 7, value -> draft.end = value);
+            colorSelection = button("Apply color", left + 254, body + 74, contentWidth - 254, () -> {
                 try {
                     Integer start = optionalColor(draft.start);
                     if (start == null) throw new IllegalArgumentException("Enter a start color, e.g. #FF88CC.");
@@ -176,6 +187,13 @@ public final class PaintBrushScreen extends CompactScreen {
         if (dyeTab != null) dyeTab.active = !importing && canDye();
         updateSelection();
     }
+    private void applyPreset(TextColor preset) {
+        draft.name.preset(anchor, cursor, preset);
+        draft.dirty[2] = true;
+        error = "";
+        restoreNameFocus = true;
+    }
+
     private void updateSelection() {
         if (nameBox == null) return;
         if (nameBox.isFocused()) {
@@ -344,17 +362,22 @@ public final class PaintBrushScreen extends CompactScreen {
                 var dyeValue = DyePresets.normalize(draft.dye);
                 Integer rgb = dyeValue == null ? null : DyePresets.colorAt(dyeValue, System.currentTimeMillis()); if (rgb != null && canDye()) preview.set(DataComponents.DYED_COLOR, new DyedItemColor(rgb));
                 var name = draft.name.styled();
-                if (name != null) preview.set(DataComponents.CUSTOM_NAME, name.render(selected.getOrDefault(DataComponents.CUSTOM_NAME, selected.getItemName()).getStyle()));
+                if (name != null) preview.set(DataComponents.CUSTOM_NAME, name.renderOver(selected.getOrDefault(DataComponents.CUSTOM_NAME, selected.getItemName())));
             } catch (IllegalArgumentException ignored) {}
             g.item(preview, left + 112, y + 44);
             g.enableScissor(left + 134, y + 42, x + w - 12, y + 64);
             g.text(font, preview.getHoverName(), left + 134, y + 48, -1); g.disableScissor();
             if (tab == 1) g.text(font, "Type to search · ↑/↓ browse · Tab selects", left, y + 184, 0xffaaaebd);
-            if (tab == 2) g.text(font, "Selection color / gradient", left, y + 160, 0xffaaaebd);
             if (tab == 3 && variantField != null) g.text(font, "Colour / variant", left, y + 140, 0xffaaaebd);
             if (tab == 0 && pendingTexture != null) g.text(font, "Looks animated — choose its .mcmeta file", left, y + 114, 0xffcccccc);
             if (tab == 0 && pendingTexture == null && ImportedTextures.isImported(Identifier.tryParse(draft.model)))
                 g.text(font, "Uses a custom model", left, y + 114, 0xffcccccc);
+        }
+        for (int i = 0; i < swatches.size(); i++) {
+            var swatch = swatches.get(i);
+            var color = NamePalette.resolve(NamePalette.COLORS.get(i));
+            if (swatch.getMessage().getStyle().getColor() != color)
+                swatch.setMessage(Component.literal("■").withStyle(style -> style.withColor(color)));
         }
         renderWidgets(g, mx, my, delta);
         if (modelField != null) modelField.drawSuggestions(g);
