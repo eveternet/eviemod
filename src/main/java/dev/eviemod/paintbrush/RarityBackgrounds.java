@@ -23,7 +23,7 @@ public final class RarityBackgrounds {
     static void tick(Minecraft client) {
         context(client);
         var settings = EviemodSettings.STORE.values();
-        if (!SkyBlockSession.active() || client.player == null || !settings.rarityBackgrounds || !settings.rememberRarity) return;
+        if (!settings.rarityBackgrounds || !settings.rememberRarity || client.player == null || !SkyBlockSession.active()) return;
         liveSlots.clear();
         indexedGraphics = null;
         var inventory = client.player.getInventory();
@@ -67,9 +67,10 @@ public final class RarityBackgrounds {
         return current == null ? -1 : current;
     }
     public static void draw(GuiGraphicsExtractor graphics, ItemStack stack, int x, int y) {
-        var client = Minecraft.getInstance(); context(client);
         var settings = EviemodSettings.STORE.values();
-        if (!SkyBlockSession.active() || !settings.rarityBackgrounds || settings.opacity == 0 || stack.isEmpty()) return;
+        if (!settings.rarityBackgrounds || settings.opacity == 0 || stack.isEmpty() || !SkyBlockSession.active()) return;
+        var client = Minecraft.getInstance();
+        context(client);
         ItemRarity rarity;
         if (settings.rememberRarity) {
             int slot = findSlot(client, graphics, stack);

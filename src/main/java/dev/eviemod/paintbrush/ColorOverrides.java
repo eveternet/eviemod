@@ -40,6 +40,8 @@ public final class ColorOverrides {
 
     public static String format(int rgb) { return String.format("#%06X", rgb); }
 
+    boolean isEmpty() { return overrides.isEmpty(); }
+
     public String getValue(UUID uuid) { return uuid == null ? null : overrides.get(uuid); }
 
     public Integer get(UUID uuid) {

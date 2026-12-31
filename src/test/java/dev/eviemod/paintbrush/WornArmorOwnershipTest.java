@@ -1,5 +1,6 @@
 package dev.eviemod.paintbrush;
 
+import dev.eviemod.compat.ItemFixtures;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -10,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class WornArmorOwnershipTest {
-    @BeforeAll static void bootstrap() { ModelOverridesTest.bootstrap(); }
+    @BeforeAll static void bootstrap() { ItemFixtures.bootstrap(); }
     @Test void acceptsOnlyCopiesInTheLocalPlayersActualRenderState() {
         var state = new AvatarRenderState(); state.id = 123;
         state.feetEquipment = new ItemStack(Items.LEATHER_BOOTS);

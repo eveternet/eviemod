@@ -1,5 +1,6 @@
 package dev.eviemod.paintbrush;
 
+import dev.eviemod.compat.ItemFixtures;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
@@ -18,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class NameOverridesTest {
     private static final UUID KEY = UUID.fromString("d320530e-052d-48fa-bf56-09c2e1a4a12d");
     @TempDir Path directory;
-    @BeforeAll static void bootstrap() { ModelOverridesTest.bootstrap(); }
+    @BeforeAll static void bootstrap() { ItemFixtures.bootstrap(); }
 
     private ItemStack stack(String uuid) {
         var stack = new ItemStack(Items.BOW);

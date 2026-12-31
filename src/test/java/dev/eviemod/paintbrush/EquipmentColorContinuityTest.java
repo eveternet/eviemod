@@ -1,5 +1,6 @@
 package dev.eviemod.paintbrush;
 
+import dev.eviemod.compat.ItemFixtures;
 import java.nio.file.Path;
 import java.util.UUID;
 import net.minecraft.core.component.DataComponents;
@@ -16,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class EquipmentColorContinuityTest {
     @TempDir Path directory;
     private static final UUID ID = UUID.fromString("f1aa0d73-40e3-4950-ba29-e3b66745d2bd");
-    @BeforeAll static void bootstrap() { ModelOverridesTest.bootstrap(); }
+    @BeforeAll static void bootstrap() { ItemFixtures.bootstrap(); }
     private ItemStack boots(String uuid, String id) {
         ItemStack stack = new ItemStack(Items.LEATHER_BOOTS);
         CompoundTag tag = new CompoundTag(); tag.putString("id", id);
@@ -87,6 +88,15 @@ class EquipmentColorContinuityTest {
         bridge.observe(EquipmentSlot.FEET, boots(ID.toString())); bridge.clear();
         assertNull(bridge.observe(EquipmentSlot.FEET, boots(null)));
     }
+    @Test void wrongTypeUuidCannotBorrowSlotIdentity() {
+        var bridge = new EquipmentColorContinuity();
+        bridge.observe(EquipmentSlot.FEET, boots(ID.toString()));
+        var malformed = boots(null);
+        CustomData.update(DataComponents.CUSTOM_DATA, malformed, tag -> tag.putInt("uuid", 42));
+        assertNull(bridge.observe(EquipmentSlot.FEET, malformed));
+        assertNull(bridge.observe(EquipmentSlot.FEET, boots(null)));
+    }
+
     @Test void detachedOrForeignCopiesNeverReceiveTheFallback() throws Exception {
         var colors = new ColorOverrides(directory.resolve("colors.json")); colors.set(ID, 0xffff55);
         var bridge = new EquipmentColorContinuity(); bridge.observe(EquipmentSlot.FEET, boots(ID.toString()));

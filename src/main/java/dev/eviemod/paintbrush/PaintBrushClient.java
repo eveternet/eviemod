@@ -48,10 +48,11 @@ public final class PaintBrushClient implements ClientModInitializer {
     }
 
     public static int resolveColor(ItemStack stack, int original) {
-        int resolved = colors == null ? original : colors.resolve(stack, original, overrides != null && overrides.get(SkyBlockUuid.read(stack)) != null);
+        if (colors == null || colors.isEmpty()) return original;
+        int resolved = colors.resolve(stack, original, overrides != null && overrides.resolve(stack, null) != null);
         var client = net.minecraft.client.Minecraft.getInstance();
         updateEquipmentContext(client);
-        if (colors != null && client.player != null && ColorOverrides.isLeatherArmor(stack)) {
+        if (client.player != null && ColorOverrides.isLeatherArmor(stack)) {
             for (var slot : ARMOR_SLOTS) {
                 var equipped = client.player.getItemBySlot(slot);
                 if (stack == equipped) {
@@ -64,9 +65,10 @@ public final class PaintBrushClient implements ClientModInitializer {
     }
 
     public static int resolveWornColor(Object state, ItemStack stack, int original) {
+        if (colors == null || colors.isEmpty()) return original;
         var client = net.minecraft.client.Minecraft.getInstance();
         updateEquipmentContext(client);
-        if (colors == null || client.player == null) return original;
+        if (client.player == null) return original;
         var slot = WornArmorOwnership.localSlot(state, stack, client.player.getId());
         if (slot == null) return original;
         var equipped = client.player.getItemBySlot(slot);

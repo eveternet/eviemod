@@ -1,12 +1,13 @@
 package dev.eviemod.paintbrush;
 
+import dev.eviemod.compat.ItemFixtures;
 import com.google.gson.JsonParser;
 import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ItemAppearanceTest {
-    @org.junit.jupiter.api.BeforeAll static void bootstrap() { ModelOverridesTest.bootstrap(); }
+    @org.junit.jupiter.api.BeforeAll static void bootstrap() { ItemFixtures.bootstrap(); }
 
     @Test void goldArmorUsesMatchingLeatherEquipmentWithoutChangingComponents() {
         var gold = new net.minecraft.world.item.Item[] {net.minecraft.world.item.Items.GOLDEN_HELMET,

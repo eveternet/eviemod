@@ -1,10 +1,9 @@
 package dev.eviemod.features.soulwhip;
 
-import net.minecraft.SharedConstants;
+import dev.eviemod.compat.ItemFixtures;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -18,11 +17,7 @@ class EquipAnimationPolicyTest {
     private final Object player = new Object();
 
     @BeforeAll static void bootstrap() {
-        SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
-        net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_INITIALIZERS
-            .build(dev.eviemod.compat.VersionFixtures.registries())
-            .forEach(net.minecraft.core.component.DataComponentInitializers.PendingComponents::apply);
+        ItemFixtures.bootstrap();
     }
 
     private static ItemStack whip(String uuid) {

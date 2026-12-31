@@ -1,13 +1,12 @@
 package dev.eviemod.paintbrush;
 
+import dev.eviemod.compat.ItemFixtures;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
-import net.minecraft.SharedConstants;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -24,11 +23,7 @@ class ModelOverridesTest {
     @TempDir Path directory;
 
     @BeforeAll static void bootstrap() {
-        SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
-        net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_INITIALIZERS
-            .build(dev.eviemod.compat.VersionFixtures.registries())
-            .forEach(net.minecraft.core.component.DataComponentInitializers.PendingComponents::apply);
+        ItemFixtures.bootstrap();
     }
 
     private ItemStack stack(String uuid) {
@@ -78,6 +73,21 @@ class ModelOverridesTest {
         assertEquals(CUSTOM, store.resolve(stack, ORIGINAL));
         stack.set(DataComponents.CUSTOM_DATA, stack(UUID.randomUUID().toString()).get(DataComponents.CUSTOM_DATA));
         assertSame(ORIGINAL, store.resolve(stack, ORIGINAL));
+    }
+
+    @Test void renderCopiesShareParsingButFollowTheirOwnComponentChanges() {
+        var original = stack(SAMPLE_UUID);
+        var copy = original.copy();
+        assertSame(SkyBlockUuid.identity(original), SkyBlockUuid.identity(copy));
+        copy.setCount(0);
+        assertNull(SkyBlockUuid.read(copy));
+        copy.setCount(1);
+        assertEquals(UUID_KEY, SkyBlockUuid.read(copy));
+        copy.set(DataComponents.CUSTOM_DATA, stack("bad").get(DataComponents.CUSTOM_DATA));
+        assertNull(SkyBlockUuid.read(copy));
+        copy.remove(DataComponents.CUSTOM_DATA);
+        assertNull(SkyBlockUuid.read(copy));
+        assertEquals(UUID_KEY, SkyBlockUuid.read(original));
     }
 
     @Test void persistsAndRemovesOverrides() throws Exception {

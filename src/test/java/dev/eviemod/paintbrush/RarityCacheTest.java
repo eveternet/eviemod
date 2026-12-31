@@ -1,5 +1,6 @@
 package dev.eviemod.paintbrush;
 
+import dev.eviemod.compat.ItemFixtures;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -14,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RarityCacheTest {
-    @BeforeAll static void bootstrap() { ModelOverridesTest.bootstrap(); }
+    @BeforeAll static void bootstrap() { ItemFixtures.bootstrap(); }
     private static void pet(ItemStack stack, String json) {
         var tag = new CompoundTag(); tag.putString("id", "PET"); tag.putString("petInfo", json);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));

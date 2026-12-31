@@ -1,5 +1,6 @@
 package dev.eviemod.paintbrush;
 
+import dev.eviemod.compat.ItemFixtures;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -14,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SkyblockerRarityRulesTest {
-    @BeforeAll static void bootstrap() { ModelOverridesTest.bootstrap(); }
+    @BeforeAll static void bootstrap() { ItemFixtures.bootstrap(); }
     private static ItemStack stack(String... lines) {
         var stack = new ItemStack(Items.DIAMOND);
         stack.set(DataComponents.LORE, new ItemLore(java.util.Arrays.stream(lines).map(Component::literal).map(c -> (Component)c).toList()));

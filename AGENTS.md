@@ -21,6 +21,12 @@ These instructions apply throughout eviemod.
 - Use the four-component project version unchanged after the tag's `v` prefix. Never move or overwrite an existing release tag.
 - Other requests, including building a local release, changing a version, committing, or pushing normal changes, do not authorize creating or pushing a release tag or publishing a GitHub Release. A local release means building the distributable JAR locally only. Follow any explicit restriction on publishing even when release terminology is used.
 
+## Fast local verification
+
+- Use Java 25 and the Gradle wrapper. During an edit, run the nearest test on one target, for example `./gradlew :test --tests '*ModelOverridesTest'` on 26.3 or `./gradlew :eviemod-26.2:test --tests '*ModelOverridesTest'` on 26.2. A leading colon selects one project. Shared code lives in `src/main/java`, adapters in `src/<version>/java`, and shared tests in `src/test/java`.
+- Keep the default Gradle user home across task branches and worktrees to reuse dependencies and matching build outputs. For final verification, `./gradlew build` checks both targets. Use `--rerun-tasks` when investigating behavior that needs a fresh execution.
+- For changes to item identity or model lookup, `./gradlew :benchmarkModelLookup` measures the production override lookup over a 54-slot inventory fixture.
+
 ## Commit after every build
 
 - After every build, commit any uncommitted changes made for the current task. Include the build outcome in the commit message; clearly label failed builds as work in progress.
