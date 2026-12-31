@@ -11,6 +11,8 @@ class ModSettings {
     static final class Values {
         ImportedFeatures features = new ImportedFeatures();
         ImportedFeatures.Migrations migrations = new ImportedFeatures.Migrations();
+        boolean rngTooltip = false;
+        boolean rngHighlight = false;
         boolean rarityBackgrounds = false;
         int opacity = 45;
         Shape shape = Shape.SQUARE;
@@ -40,7 +42,7 @@ class ModSettings {
             if (!json.isJsonObject()) throw new IllegalArgumentException("Expected a settings object");
             var object = json.getAsJsonObject();
             removeRetiredGardenFields(object);
-            for (String key : new String[]{"rarityBackgrounds", "rememberRarity", "helmetSkins", "customTextures", "texturePackBypasser"}) {
+            for (String key : new String[]{"rngTooltip", "rngHighlight", "rarityBackgrounds", "rememberRarity", "helmetSkins", "customTextures", "texturePackBypasser"}) {
                 if (object.has(key) && (!object.get(key).isJsonPrimitive() || !object.getAsJsonPrimitive(key).isBoolean()))
                     throw new IllegalArgumentException("Invalid " + key);
             }

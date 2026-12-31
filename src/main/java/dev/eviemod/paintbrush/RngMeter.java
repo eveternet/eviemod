@@ -1,0 +1,80 @@
+package dev.eviemod.paintbrush;
+
+import dev.eviemod.compat.ClientUi;
+import java.util.IdentityHashMap;
+import java.util.Locale;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+public final class RngMeter {
+    private static final IdentityHashMap<ItemStack, Double> ratios = new IdentityHashMap<>();
+    private static AbstractContainerScreen<?> page;
+    private static double best;
+    private static SkyblockerPrices prices;
+    private static boolean connected;
+
+    static void init() {
+        if (!FabricLoader.getInstance().isModLoaded("skyblocker")) return;
+        ClientTickEvents.END_CLIENT_TICK.register(RngMeter::refresh);
+        ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
+            if (page == null || !EviemodSettings.STORE.values().rngTooltip
+                || page != ClientUi.screen(Minecraft.getInstance())) return;
+            Double value = ratios.get(stack);
+            if (value == null) return;
+            String unit = page.getTitle().getString().contains("Catacombs") ? "Score" : "XP";
+            lines.add(Component.literal("Coins per " + unit + ": ").withStyle(ChatFormatting.YELLOW)
+                .append(Component.literal(String.format(Locale.US, "%,.2f", value)).withStyle(ChatFormatting.DARK_AQUA)));
+        });
+    }
+
+    private static void refresh(Minecraft client) {
+        page = null;
+        ratios.clear();
+        best = Double.NEGATIVE_INFINITY;
+        var settings = EviemodSettings.STORE.values();
+        if (!(settings.rngTooltip || settings.rngHighlight)
+            || !(ClientUi.screen(client) instanceof AbstractContainerScreen<?> screen)
+            || !(screen.getMenu() instanceof ChestMenu menu) || !SkyBlockSession.active()) return;
+        String title = ChatFormatting.stripFormatting(screen.getTitle().getString());
+        if (!title.endsWith(" RNG Meter") && !title.endsWith("Experimentation Table RNG")) return;
+        if (!connected) {
+            prices = SkyblockerPrices.connect();
+            connected = true;
+        }
+        if (prices == null) return;
+        page = screen;
+        var chest = menu.getContainer();
+        for (int i = 0; i < chest.getContainerSize(); i++) {
+            var stack = chest.getItem(i);
+            var lore = stack.get(DataComponents.LORE);
+            if (lore == null) continue;
+            var reward = MeterReward.parse(title, lore.lines().stream()
+                .map(line -> ChatFormatting.stripFormatting(line.getString()).strip()).toList());
+            if (reward == null) continue;
+            var quote = prices.quote(stack);
+            if (quote == null) continue;
+            double ratio = reward.ratio(quote);
+            if (!Double.isFinite(ratio)) continue;
+            ratios.put(stack, ratio);
+            best = Math.max(best, ratio);
+        }
+    }
+
+    public static void draw(GuiGraphicsExtractor graphics, Slot slot) {
+        if (page == null || !EviemodSettings.STORE.values().rngHighlight
+            || page != ClientUi.screen(Minecraft.getInstance())) return;
+        Double value = ratios.get(slot.getItem());
+        if (value != null && value == best)
+            graphics.fill(slot.x - 1, slot.y - 1, slot.x + 17, slot.y + 17, 0xA030E870);
+    }
+}

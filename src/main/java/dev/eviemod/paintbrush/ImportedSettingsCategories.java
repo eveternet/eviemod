@@ -27,6 +27,15 @@ final class ImportedSettingsCategories {
         if (!description.isEmpty()) option.description(text(description));
         return option.build();
     }
+    static OptionGroup rngMeter(ModSettings.Values draft) {
+        return OptionGroup.createBuilder().id(id("rng_meter")).name(text("RNG Meter"))
+            .option(toggle("rng_meter/tooltip", "Coins per XP or score",
+                "Use Skyblocker prices, the highest listed Slayer tier and dungeon chest costs.", false,
+                () -> draft.rngTooltip, value -> draft.rngTooltip = value))
+            .option(toggle("rng_meter/highlight", "Highlight best value",
+                "Highlight the highest coins per XP or score on this page using Skyblocker prices.", false,
+                () -> draft.rngHighlight, value -> draft.rngHighlight = value)).build();
+    }
     static OptionGroup visuals(ModSettings.Values draft) {
         var values = draft.features;
         return OptionGroup.createBuilder().id(id("skyblock_visuals")).name(text("SkyBlock Visuals"))

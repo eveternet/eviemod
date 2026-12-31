@@ -40,6 +40,7 @@ final class SettingsCategories {
                     .binding(45, () -> draft.opacity, value -> draft.opacity = value)
                     .controller(IntegerController.createBuilder().range(0, 100).slider(5).build()).build())
                 .build())
+            .group(ImportedSettingsCategories.rngMeter(draft))
             .group(paintBrush(draft, fixtures))
             .group(lavaToWater(draft))
             .group(ImportedSettingsCategories.visuals(draft)).build();
