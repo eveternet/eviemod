@@ -24,11 +24,12 @@ record SkyblockerPrices(Method neuName, Method market, Object npc, Method data) 
     }
 
     Quote quote(ItemStack stack) {
-        String raw = SkyBlockUuid.identity(stack).id();
-        if (raw.isBlank()) return null;
         try {
+            // Skyblocker can resolve Experimentation Table rewards without a raw ID.
             double price = ((OptionalDouble) market.invoke(null, stack)).orElse(0);
-            if (data.invoke(npc) instanceof Map<?, ?> prices && prices.get(raw) instanceof Number value)
+            String raw = SkyBlockUuid.identity(stack).id();
+            if (!raw.isBlank() && data.invoke(npc) instanceof Map<?, ?> prices
+                && prices.get(raw) instanceof Number value)
                 price = Math.max(price, value.doubleValue());
             if (!Double.isFinite(price) || price <= 0) return null;
             return new Quote((String) neuName.invoke(stack), price);
