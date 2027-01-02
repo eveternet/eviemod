@@ -1,0 +1,67 @@
+package dev.eviemod.paintbrush;
+
+import dev.eviemod.compat.ItemFixtures;
+import java.util.Map;
+import java.util.HashMap;
+import org.junit.jupiter.api.BeforeAll;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class MeterPricesTest {
+    @BeforeAll static void bootstrap() { ItemFixtures.bootstrap(); }
+
+    @Test void blankRawIdUsesOnlyKnownExperimentRewards() {
+        var prices = new MeterPrices(Map.of("TITANIC_EXP_BOTTLE", new MeterPrices.Product(5000, 6000),
+            "ENCHANTMENT_POWER_6", new MeterPrices.Product(100, 200)), Map.of("", 9000.0), Map::of);
+        var stack = new ItemStack(Items.EXPERIENCE_BOTTLE);
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("Titanic Experience Bottle"));
+        assertEquals(5000, prices.quote(stack, "(1/3) Experimentation Table RNG").coins());
+        assertNull(prices.quote(stack, "Slayer RNG Meter"));
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("Power VI"));
+        assertEquals(100, prices.quote(stack, "Experimentation Table RNG").coins());
+    }
+
+    @Test void bookUsesBazaarLevelAndChestTableIdentity() {
+        var stack = new ItemStack(Items.ENCHANTED_BOOK);
+        var tag = new CompoundTag();
+        tag.putString("id", "ENCHANTED_BOOK");
+        var enchantments = new CompoundTag();
+        enchantments.putInt("ultimate_bank", 1);
+        tag.put("enchantments", enchantments);
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        var prices = new MeterPrices(Map.of("ENCHANTMENT_ULTIMATE_BANK_1", new MeterPrices.Product(20, 30)),
+            Map.of(), Map::of);
+        assertEquals(new MeterPrices.Quote("ULTIMATE_BANK;1", 20), prices.quote(stack, "Catacombs (F1) RNG Meter"));
+    }
+
+    @Test void crystalSellOffersAreScopedAndRequireBothPrices() {
+        var products = new HashMap<String, MeterPrices.Product>();
+        var prices = new MeterPrices(products, Map.of(), Map::of);
+        var stack = new ItemStack(Items.PAPER);
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("Jasper Crystal"));
+        String nucleus = "Crystal Nucleus RNG Meter";
+        String corpses = "Frozen Corpses RNG Meter";
+        products.put("PERFECT_JASPER_GEM", new MeterPrices.Product(1, 12_000_000));
+        assertNull(prices.quote(stack, nucleus));
+        products.put("FLAWLESS_JASPER_GEM", new MeterPrices.Product(1, 2_000_000));
+        var reward = MeterReward.parse(nucleus, java.util.List.of("Nucleus XP: 0/10,000"));
+        assertEquals(200, reward.ratio(prices.quote(stack, nucleus)));
+        assertNull(prices.quote(stack, corpses));
+
+        var tag = new CompoundTag();
+        tag.putString("id", "ONYX_CRYSTAL");
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        products.put("PERFECT_ONYX_GEM", new MeterPrices.Product(1, 9_000_000));
+        products.put("FLAWLESS_ONYX_GEM", new MeterPrices.Product(1, 2_000_000));
+        assertEquals(-1_000_000, prices.quote(stack, corpses).coins());
+        assertNull(prices.quote(stack, nucleus));
+        products.put("PERFECT_ONYX_GEM", new MeterPrices.Product(1, 0));
+        assertNull(prices.quote(stack, corpses));
+    }
+}

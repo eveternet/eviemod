@@ -30,10 +30,10 @@ final class ImportedSettingsCategories {
     static OptionGroup rngMeter(ModSettings.Values draft) {
         return OptionGroup.createBuilder().id(id("rng_meter")).name(text("RNG Meter"))
             .option(toggle("rng_meter/tooltip", "Coins per XP or score",
-                "Use Skyblocker prices, the highest listed Slayer tier and dungeon chest costs.", false,
+                "Use public Hypixel prices, the highest listed Slayer tier and dungeon chest costs.", false,
                 () -> draft.rngTooltip, value -> draft.rngTooltip = value))
             .option(toggle("rng_meter/highlight", "Highlight best value",
-                "Highlight the highest coins per XP or score on this page using Skyblocker prices.", false,
+                "Highlight the highest coins per XP or score on this page using public Hypixel prices.", false,
                 () -> draft.rngHighlight, value -> draft.rngHighlight = value)).build();
     }
     static OptionGroup visuals(ModSettings.Values draft) {

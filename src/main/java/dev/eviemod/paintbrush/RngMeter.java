@@ -5,7 +5,6 @@ import java.util.IdentityHashMap;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -20,11 +19,9 @@ public final class RngMeter {
     private static final IdentityHashMap<ItemStack, Double> ratios = new IdentityHashMap<>();
     private static AbstractContainerScreen<?> page;
     private static double best;
-    private static SkyblockerPrices prices;
-    private static boolean connected;
+    private static final MeterPriceCache CACHE = new MeterPriceCache();
 
     static void init() {
-        if (!FabricLoader.getInstance().isModLoaded("skyblocker")) return;
         ClientTickEvents.END_CLIENT_TICK.register(RngMeter::refresh);
         ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
             if (page == null || !EviemodSettings.STORE.values().rngTooltip
@@ -47,11 +44,7 @@ public final class RngMeter {
             || !(screen.getMenu() instanceof ChestMenu menu) || !SkyBlockSession.active()) return;
         String title = ChatFormatting.stripFormatting(screen.getTitle().getString());
         if (!title.endsWith(" RNG Meter") && !title.endsWith("Experimentation Table RNG")) return;
-        if (!connected) {
-            prices = SkyblockerPrices.connect();
-            connected = true;
-        }
-        if (prices == null) return;
+        MeterPrices prices = null;
         page = screen;
         var chest = menu.getContainer();
         for (int i = 0; i < chest.getContainerSize(); i++) {
@@ -61,6 +54,7 @@ public final class RngMeter {
             var reward = MeterReward.parse(title, lore.lines().stream()
                 .map(line -> ChatFormatting.stripFormatting(line.getString()).strip()).toList());
             if (reward == null) continue;
+            if (prices == null) prices = CACHE.current();
             var quote = prices.quote(stack, title);
             if (quote == null) continue;
             double ratio = reward.ratio(quote);

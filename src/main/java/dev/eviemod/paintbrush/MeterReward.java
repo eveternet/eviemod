@@ -53,7 +53,7 @@ record MeterReward(double required, String chest, int amount) {
         return null;
     }
 
-    double ratio(SkyblockerPrices.Quote quote) {
+    double ratio(MeterPrices.Quote quote) {
         if (chest == null) return quote.coins() * amount / required;
         var costs = Costs.TABLE.getAsJsonObject(chest);
         if (costs == null || quote.id() == null || !costs.has(quote.id())) return Double.NaN;
