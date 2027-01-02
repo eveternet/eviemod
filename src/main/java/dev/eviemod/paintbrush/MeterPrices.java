@@ -118,6 +118,21 @@ final class MeterPrices {
         return id;
     }
 
+    private static String slayerFallback(ItemStack stack, String title, String raw) {
+        var component = stack.get(DataComponents.CUSTOM_NAME);
+        if (component == null) return "";
+        String label = ChatFormatting.stripFormatting(component.getString()).strip();
+        String key = MeterReward.slayerId(title, label);
+        if (raw.isBlank()) return key;
+        // Generic menu icons can omit the variant tag. Never override conflicting metadata.
+        var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        return switch (raw) {
+            case "ENCHANTED_BOOK" -> !tag.contains("enchantments") && key.startsWith("ENCHANTMENT_") ? key : "";
+            case "RUNE", "UNIQUE_RUNE" -> !tag.contains("runes") && key.contains("_RUNE;") ? key : "";
+            default -> "";
+        };
+    }
+
     private String experiment(ItemStack stack) {
         var component = stack.get(DataComponents.CUSTOM_NAME);
         if (component == null) return "";
@@ -155,6 +170,7 @@ final class MeterPrices {
         if (raw.equals("ENCHANTED_BOOK") || raw.equals("PET") || raw.equals("RUNE") || raw.equals("UNIQUE_RUNE"))
             id = itemId(stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag());
         if ((raw.isBlank() || raw.equals("ENCHANTED_BOOK")) && id.isBlank() && title.endsWith("Experimentation Table RNG")) id = experiment(stack);
+        if (id.isBlank() && title.endsWith(" RNG Meter")) id = slayerFallback(stack, title, raw);
         if (id.isBlank()) return null;
         String key = raw.equals("ENCHANTED_BOOK") && id.contains(";")
             ? "ENCHANTMENT_" + id.replace(';', '_') : id;

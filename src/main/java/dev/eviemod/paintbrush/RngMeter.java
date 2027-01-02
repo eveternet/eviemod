@@ -27,6 +27,15 @@ public final class RngMeter {
             if (page == null || !EviemodSettings.STORE.values().rngTooltip
                 || page != ClientUi.screen(Minecraft.getInstance())) return;
             Double value = ratios.get(stack);
+            // Tooltip mods can pass a copy instead of the menu's live stack.
+            if (value == null && stack.has(DataComponents.LORE)) {
+                for (var entry : ratios.entrySet()) {
+                    if (ItemStack.matches(stack, entry.getKey())) {
+                        value = entry.getValue();
+                        break;
+                    }
+                }
+            }
             if (value == null) return;
             String unit = page.getTitle().getString().contains("Catacombs") ? "Score" : "XP";
             lines.add(Component.literal("Coins per " + unit + ": ").withStyle(ChatFormatting.YELLOW)

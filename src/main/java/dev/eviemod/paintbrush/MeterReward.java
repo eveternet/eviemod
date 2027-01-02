@@ -55,18 +55,25 @@ record MeterReward(double required, String chest, int amount) {
 
     double ratio(MeterPrices.Quote quote) {
         if (chest == null) return quote.coins() * amount / required;
-        var costs = Costs.TABLE.getAsJsonObject(chest);
+        var costs = Tables.CHESTS.getAsJsonObject(chest);
         if (costs == null || quote.id() == null || !costs.has(quote.id())) return Double.NaN;
         return (quote.coins() - costs.get(quote.id()).getAsInt()) / required;
     }
 
-    private static class Costs {
-        static final JsonObject TABLE = load();
-        private static JsonObject load() {
-            try (var stream = MeterReward.class.getResourceAsStream("/data/eviemod/rng_chests.json")) {
+    static String slayerId(String title, String label) {
+        var rewards = Tables.SLAYER.getAsJsonObject(title);
+        return rewards != null && rewards.has(label) ? rewards.get(label).getAsString() : "";
+    }
+
+    private static class Tables {
+        static final JsonObject CHESTS = load("rng_chests");
+        static final JsonObject SLAYER = load("slayer_rewards");
+
+        private static JsonObject load(String name) {
+            try (var stream = MeterReward.class.getResourceAsStream("/data/eviemod/" + name + ".json")) {
                 if (stream != null) return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
             } catch (IOException | RuntimeException ignored) {
-                // Missing or damaged data must never imply a free chest.
+                // Missing data must never imply a free chest or a guessed reward.
             }
             return new JsonObject();
         }
