@@ -4,7 +4,11 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Base64;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -14,6 +18,25 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class HypixelPricesTest {
     private static JsonObject json(String text) { return JsonParser.parseString(text).getAsJsonObject(); }
+
+    @Test void concurrentLookupsShareOneBackgroundRefresh() throws Exception {
+        var calls = new AtomicInteger();
+        var release = new CountDownLatch(1);
+        var feed = new MeterPriceCache.Feed<Double>(Duration.ofHours(1), () -> {
+            calls.incrementAndGet();
+            release.await();
+            return Map.of("TEST", 42.0);
+        });
+        try {
+            for (int i = 0; i < 20; i++) assertTrue(feed.get().isEmpty());
+        } finally {
+            release.countDown();
+        }
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (feed.get().isEmpty() && System.nanoTime() < deadline) Thread.sleep(5);
+        assertEquals(42.0, feed.get().get("TEST"));
+        assertEquals(1, calls.get());
+    }
 
     @Test void usesTopOrdersAndNpcSellField() {
         var products = HypixelPrices.bazaar(json("""

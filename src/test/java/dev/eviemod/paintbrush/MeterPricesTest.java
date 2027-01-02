@@ -27,6 +27,19 @@ class MeterPricesTest {
         assertEquals(100, prices.quote(stack, "Experimentation Table RNG").coins());
     }
 
+    @Test void npcIsAFloorAndBazaarRewardsSkipAuctions() {
+        var stack = new ItemStack(Items.PAPER);
+        var tag = new CompoundTag();
+        tag.putString("id", "TEST_REWARD");
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        var npc = Map.of("TEST_REWARD", 90_000.0);
+        var prices = new MeterPrices(Map.of("TEST_REWARD", new MeterPrices.Product(80_000, 95_000)),
+            npc, () -> fail("Bazaar item should not request auctions"));
+        assertEquals(90_000, prices.quote(stack, "Slayer RNG Meter").coins());
+        var bins = new MeterPrices(Map.of(), npc, () -> Map.of("TEST_REWARD", 120_000.0));
+        assertEquals(120_000, bins.quote(stack, "Slayer RNG Meter").coins());
+    }
+
     @Test void bookUsesBazaarLevelAndChestTableIdentity() {
         var stack = new ItemStack(Items.ENCHANTED_BOOK);
         var tag = new CompoundTag();

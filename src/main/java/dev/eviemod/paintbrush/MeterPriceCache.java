@@ -15,7 +15,12 @@ final class MeterPriceCache {
         () -> HypixelPrices.auctions(page -> HypixelPrices.fetch("skyblock/auctions?page=" + page)));
 
     MeterPrices current() {
-        return new MeterPrices(bazaar.get(), npc.get(), bins::get);
+        // A cold Bazaar cache is not evidence that an item needs a full auction scan.
+        synchronized (bazaar) {
+            var products = bazaar.get();
+            boolean waiting = products.isEmpty() && bazaar.loading;
+            return new MeterPrices(products, npc.get(), waiting ? Map::of : bins::get);
+        }
     }
 
     static final class Feed<T> {
