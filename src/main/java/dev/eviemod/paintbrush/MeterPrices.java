@@ -9,6 +9,7 @@ import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NumericTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
@@ -42,6 +43,14 @@ record MeterPrices(Map<String, Product> bazaar, Map<String, Double> npc, Supplie
     // Shared with the auction decoder. Keep the chest table's NEU keys for variants.
     static String itemId(CompoundTag tag) {
         String id = tag.getStringOr("id", "");
+        if (id.equals("RUNE") || id.equals("UNIQUE_RUNE")) {
+            var runes = tag.getCompoundOrEmpty("runes");
+            if (runes.size() != 1) return "";
+            String kind = runes.keySet().iterator().next();
+            if (kind.isBlank() || !(runes.get(kind) instanceof NumericTag level)
+                || level.intValue() <= 0 || level.doubleValue() != level.intValue()) return "";
+            return kind.toUpperCase(Locale.ROOT) + "_RUNE;" + level.intValue();
+        }
         if (id.equals("ENCHANTED_BOOK")) {
             var enchants = tag.getCompoundOrEmpty("enchantments");
             if (enchants.size() != 1) return "";
@@ -88,9 +97,9 @@ record MeterPrices(Map<String, Product> bazaar, Map<String, Double> npc, Supplie
             return Double.isFinite(value) ? new Quote(gem + "_CRYSTAL", value) : null;
         }
         String id = raw;
-        if (raw.equals("ENCHANTED_BOOK") || raw.equals("PET"))
+        if (raw.equals("ENCHANTED_BOOK") || raw.equals("PET") || raw.equals("RUNE") || raw.equals("UNIQUE_RUNE"))
             id = itemId(stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag());
-        if (id.isBlank() && title.endsWith("Experimentation Table RNG")) id = experiment(stack);
+        if ((raw.isBlank() || raw.equals("ENCHANTED_BOOK")) && id.isBlank() && title.endsWith("Experimentation Table RNG")) id = experiment(stack);
         if (id.isBlank()) return null;
         String key = raw.equals("ENCHANTED_BOOK") && id.contains(";")
             ? "ENCHANTMENT_" + id.replace(';', '_') : id;

@@ -19,7 +19,7 @@ final class MeterPriceCache {
         synchronized (bazaar) {
             var products = bazaar.get();
             boolean waiting = products.isEmpty() && bazaar.loading;
-            return new MeterPrices(products, npc.get(), waiting ? Map::of : bins::get);
+            return new MeterPrices(products, npc.get(), waiting ? bins::cached : bins::get);
         }
     }
 
@@ -42,7 +42,11 @@ final class MeterPriceCache {
                 loading = true;
                 Thread.startVirtualThread(this::refresh);
             }
-            return now - expires < 0 ? values : Map.of();
+            return cached();
+        }
+
+        synchronized Map<String, T> cached() {
+            return System.nanoTime() - expires < 0 ? values : Map.of();
         }
 
         private void refresh() {

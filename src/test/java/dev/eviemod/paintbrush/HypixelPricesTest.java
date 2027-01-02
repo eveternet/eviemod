@@ -27,6 +27,8 @@ class HypixelPricesTest {
             release.await();
             return Map.of("TEST", 42.0);
         });
+        assertTrue(feed.cached().isEmpty());
+        assertEquals(0, calls.get());
         try {
             for (int i = 0; i < 20; i++) assertTrue(feed.get().isEmpty());
         } finally {
@@ -34,6 +36,7 @@ class HypixelPricesTest {
         }
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         while (feed.get().isEmpty() && System.nanoTime() < deadline) Thread.sleep(5);
+        assertEquals(42.0, feed.cached().get("TEST"));
         assertEquals(42.0, feed.get().get("TEST"));
         assertEquals(1, calls.get());
     }

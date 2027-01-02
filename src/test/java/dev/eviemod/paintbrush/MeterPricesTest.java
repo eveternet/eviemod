@@ -40,6 +40,35 @@ class MeterPricesTest {
         assertEquals(120_000, bins.quote(stack, "Slayer RNG Meter").coins());
     }
 
+    @Test void runeQuotesSeparateKindAndLevelAndSkipAmbiguousMetadata() {
+        var prices = new MeterPrices(Map.of(), Map.of(), () -> Map.of(
+            "RUNE", 1.0, "UNIQUE_RUNE", 2.0, "PESTILENCE_RUNE;1", 300.0,
+            "PESTILENCE_RUNE;2", 800.0, "BLOOD_RUNE;1", 10.0));
+        var stack = new ItemStack(Items.PAPER);
+        var tag = new CompoundTag();
+        var runes = new CompoundTag();
+        tag.put("runes", runes);
+        String title = "Revenant Horror RNG Meter";
+        for (String raw : java.util.List.of("RUNE", "UNIQUE_RUNE")) {
+            tag.putString("id", raw);
+            runes.remove("BLOOD");
+            runes.putInt("PESTILENCE", 1);
+            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+            assertEquals(300, prices.quote(stack, title).coins());
+            runes.putInt("PESTILENCE", 2);
+            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+            assertEquals(800, prices.quote(stack, title).coins());
+            runes.putInt("BLOOD", 1);
+            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+            assertNull(prices.quote(stack, title));
+            runes.remove("PESTILENCE");
+            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+            assertEquals(10, prices.quote(stack, title).coins());
+            runes.putInt("BLOOD", 0);
+            assertEquals("", MeterPrices.itemId(tag));
+        }
+    }
+
     @Test void bookUsesBazaarLevelAndChestTableIdentity() {
         var stack = new ItemStack(Items.ENCHANTED_BOOK);
         var tag = new CompoundTag();
