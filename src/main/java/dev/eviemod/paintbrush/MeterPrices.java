@@ -39,6 +39,36 @@ final class MeterPrices {
     private static final List<String> TIERS = List.of("COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC");
     private static final List<String> LEVELS = List.of("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X");
 
+    // NEU attribute_shards.json maps the ability in NBT to a distinct Bazaar product.
+    private record Shard(String ability, String name, String product) {}
+    private static final List<Shard> SLAYER_SHARDS = List.of(
+        new Shard("fragment_extract", "Packmaster Shard", "SHARD_PACKMASTER"),
+        new Shard("slayer_discount", "Paragon Shard", "SHARD_PARAGON"),
+        new Shard("undead_essence", "Revenant Shard", "SHARD_REVENANT"),
+        new Shard("cocoon_chance", "Primordial Shard", "SHARD_PRIMORDIAL"),
+        new Shard("attack_speed", "Inferno Demonlord Shard", "SHARD_BURNINGSOUL"));
+
+    private static final Set<String> SHARD_MENUS = Set.of("Sven Packmaster RNG Meter", "Revenant Horror RNG Meter",
+        "Tarantula Broodfather RNG Meter", "Voidgloom Seraph RNG Meter", "Inferno Demonlord RNG Meter");
+
+    private static String shardProduct(ItemStack stack) {
+        var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        if (tag.contains("attributes")) {
+            var attributes = tag.getCompoundOrEmpty("attributes");
+            if (attributes.size() != 1) return "";
+            for (var shard : SLAYER_SHARDS)
+                if (attributes.getIntOr(shard.ability, 0) == 1) return shard.product;
+            return "";
+        }
+        // Some menu icons carry only the generic shard ID and custom name.
+        var name = stack.get(DataComponents.CUSTOM_NAME);
+        if (name == null) return "";
+        String label = ChatFormatting.stripFormatting(name.getString()).strip();
+        for (var shard : SLAYER_SHARDS)
+            if (shard.name.equals(label)) return shard.product;
+        return "";
+    }
+
     private static String crystal(ItemStack stack, String title, String raw) {
         var gems = switch (title) {
             case "Crystal Nucleus RNG Meter" -> NUCLEUS;
@@ -105,6 +135,14 @@ final class MeterPrices {
 
     Quote quote(ItemStack stack, String title) {
         String raw = SkyBlockUuid.identity(stack).id();
+        if (raw.equals("ATTRIBUTE_SHARD") || (raw.isBlank() && SHARD_MENUS.contains(title))) {
+            String key = shardProduct(stack);
+            if (!key.isEmpty()) {
+                var product = bazaar.get(key);
+                return product != null && product.instantSell > 0 ? new Quote(key, product.instantSell) : null;
+            }
+            if (!raw.isBlank()) return null;
+        }
         String gem = crystal(stack, title, raw);
         if (gem != null) {
             var perfect = bazaar.get("PERFECT_" + gem + "_GEM");

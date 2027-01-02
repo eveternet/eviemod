@@ -30,6 +30,37 @@ class MeterPricesTest {
         assertEquals(70, prices.quote(stack, "Experimentation Table RNG").coins());
     }
 
+    @Test void packmasterShardUsesItsOwnSellOrdersAndFullMeter() {
+        var prices = new MeterPrices(Map.of(
+            "SHARD_PACKMASTER", new MeterPrices.Product(1_844_101.2, 2_050_917.1),
+            "SHARD_BURNINGSOUL", new MeterPrices.Product(400, 500)), Map.of(),
+            () -> fail("Shards must never use generic auction prices"));
+        var stack = new ItemStack(Items.PLAYER_HEAD);
+        var tag = new CompoundTag();
+        tag.putString("id", "ATTRIBUTE_SHARD");
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("Packmaster Shard"));
+        String title = "Sven Packmaster RNG Meter";
+        var reward = MeterReward.parse(title, java.util.List.of("Tier V amount: 1", "Slayer XP: 145,200/50,000"));
+        assertEquals(36.882024, reward.ratio(prices.quote(stack, title)), .000001);
+
+        stack.remove(DataComponents.CUSTOM_DATA);
+        assertEquals("SHARD_PACKMASTER", prices.quote(stack, title).id());
+        assertNull(prices.quote(stack, "Crystal Nucleus RNG Meter"));
+        var attributes = new CompoundTag();
+        attributes.putInt("attack_speed", 1);
+        tag.put("attributes", attributes);
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        assertEquals("SHARD_BURNINGSOUL", prices.quote(stack, "Inferno Demonlord RNG Meter").id());
+        attributes.putInt("fragment_extract", 1);
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        assertNull(prices.quote(stack, title));
+        attributes.remove("attack_speed");
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        assertEquals("SHARD_PACKMASTER", prices.quote(stack, title).id());
+        assertNull(new MeterPrices(Map.of(), Map.of(), Map::of).quote(stack, title));
+    }
+
     @Test void mixedPageWaitsForAuctionSnapshotWithoutHidingTooltips() {
         var products = Map.of("IMPLOSION_SCROLL", new MeterPrices.Product(70_000_000, 71_000_000));
         var npc = Map.of("OTHER", 1.0);
