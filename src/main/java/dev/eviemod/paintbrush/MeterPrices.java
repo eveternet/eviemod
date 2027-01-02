@@ -13,7 +13,24 @@ import net.minecraft.nbt.NumericTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
-record MeterPrices(Map<String, Product> bazaar, Map<String, Double> npc, Supplier<Map<String, Double>> bins) {
+/** One comparison pass. All auction rewards on the page use the same snapshot. */
+final class MeterPrices {
+    private final Map<String, Product> bazaar;
+    private final Map<String, Double> npc;
+    private final Supplier<Map<String, Double>> loadBins;
+    private Map<String, Double> bins;
+    private boolean needsNpc;
+
+    MeterPrices(Map<String, Product> bazaar, Map<String, Double> npc, Supplier<Map<String, Double>> loadBins) {
+        this.bazaar = bazaar;
+        this.npc = npc;
+        this.loadBins = loadBins;
+    }
+
+    boolean readyToRank() {
+        return !bazaar.isEmpty() && (!needsNpc || !npc.isEmpty()) && (bins == null || !bins.isEmpty());
+    }
+
     record Product(double instantSell, double sellOffer) {}
     record Quote(String id, double coins) {}
 
@@ -81,7 +98,7 @@ record MeterPrices(Map<String, Product> bazaar, Map<String, Double> npc, Supplie
         if (space <= 0) return "";
         int level = LEVELS.indexOf(name.substring(space + 1));
         if (level < 1) return "";
-        String enchant = name.substring(0, space).toUpperCase(Locale.ROOT).replace(' ', '_');
+        String enchant = name.substring(0, space).toUpperCase(Locale.ROOT).replace(' ', '_').replace('-', '_');
         String key = "ENCHANTMENT_" + enchant + "_" + level;
         return bazaar.containsKey(key) ? key : "";
     }
@@ -104,7 +121,9 @@ record MeterPrices(Map<String, Product> bazaar, Map<String, Double> npc, Supplie
         String key = raw.equals("ENCHANTED_BOOK") && id.contains(";")
             ? "ENCHANTMENT_" + id.replace(';', '_') : id;
         var product = bazaar.get(key);
-        double price = product == null ? bins.get().getOrDefault(id, 0.0) : product.instantSell;
+        needsNpc = true;
+        if (product == null && bins == null) bins = loadBins.get();
+        double price = product == null ? bins.getOrDefault(id, 0.0) : product.instantSell;
         price = Math.max(price, npc.getOrDefault(id, 0.0));
         return Double.isFinite(price) && price > 0 ? new Quote(id, price) : null;
     }

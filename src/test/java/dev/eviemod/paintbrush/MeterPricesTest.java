@@ -18,13 +18,37 @@ class MeterPricesTest {
 
     @Test void blankRawIdUsesOnlyKnownExperimentRewards() {
         var prices = new MeterPrices(Map.of("TITANIC_EXP_BOTTLE", new MeterPrices.Product(5000, 6000),
-            "ENCHANTMENT_POWER_6", new MeterPrices.Product(100, 200)), Map.of("", 9000.0), Map::of);
+            "ENCHANTMENT_POWER_6", new MeterPrices.Product(100, 200),
+            "ENCHANTMENT_TRIPLE_STRIKE_5", new MeterPrices.Product(70, 80)), Map.of("", 9000.0), Map::of);
         var stack = new ItemStack(Items.EXPERIENCE_BOTTLE);
         stack.set(DataComponents.CUSTOM_NAME, Component.literal("Titanic Experience Bottle"));
         assertEquals(5000, prices.quote(stack, "(1/3) Experimentation Table RNG").coins());
         assertNull(prices.quote(stack, "Slayer RNG Meter"));
         stack.set(DataComponents.CUSTOM_NAME, Component.literal("Power VI"));
         assertEquals(100, prices.quote(stack, "Experimentation Table RNG").coins());
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("Triple-Strike V"));
+        assertEquals(70, prices.quote(stack, "Experimentation Table RNG").coins());
+    }
+
+    @Test void mixedPageWaitsForAuctionSnapshotWithoutHidingTooltips() {
+        var products = Map.of("IMPLOSION_SCROLL", new MeterPrices.Product(70_000_000, 71_000_000));
+        var npc = Map.of("OTHER", 1.0);
+        var pending = new MeterPrices(products, npc, Map::of);
+        var stack = new ItemStack(Items.PAPER);
+        var tag = new CompoundTag();
+        String title = "Catacombs (F7) RNG Meter";
+        tag.putString("id", "IMPLOSION_SCROLL");
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        assertEquals(70_000_000, pending.quote(stack, title).coins());
+        assertTrue(pending.readyToRank());
+        tag.putString("id", "NECRON_HANDLE");
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        assertNull(pending.quote(stack, title));
+        assertFalse(pending.readyToRank());
+
+        var loaded = new MeterPrices(products, npc, () -> Map.of("NECRON_HANDLE", 500_000_000.0));
+        assertEquals(500_000_000, loaded.quote(stack, title).coins());
+        assertTrue(loaded.readyToRank());
     }
 
     @Test void npcIsAFloorAndBazaarRewardsSkipAuctions() {

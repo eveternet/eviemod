@@ -62,6 +62,8 @@ public final class RngMeter {
             ratios.put(stack, ratio);
             best = Math.max(best, ratio);
         }
+        // Keep available tooltips, but do not declare a winner from partial feeds.
+        if (prices != null && !prices.readyToRank()) best = Double.NEGATIVE_INFINITY;
     }
 
     public static void draw(GuiGraphicsExtractor graphics, Slot slot) {
