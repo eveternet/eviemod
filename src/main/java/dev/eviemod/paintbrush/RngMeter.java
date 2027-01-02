@@ -61,7 +61,7 @@ public final class RngMeter {
             var reward = MeterReward.parse(title, lore.lines().stream()
                 .map(line -> ChatFormatting.stripFormatting(line.getString()).strip()).toList());
             if (reward == null) continue;
-            var quote = prices.quote(stack);
+            var quote = prices.quote(stack, title);
             if (quote == null) continue;
             double ratio = reward.ratio(quote);
             if (!Double.isFinite(ratio)) continue;
